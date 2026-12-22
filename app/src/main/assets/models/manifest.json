@@ -1,0 +1,123 @@
+{
+  "license": "CC0-1.0 (Poly Haven)",
+  "models": [
+    {
+      "file": "hero_coffee_cart.glb",
+      "bytes": 1824620,
+      "orig_size_m": [
+        2.1676,
+        1.7177,
+        1.0733
+      ],
+      "scale": [
+        0.682771,
+        0.682771,
+        0.682771
+      ],
+      "fit_mode": "uniform",
+      "normalized_size_m": [
+        1.48,
+        1.1728,
+        0.7328
+      ],
+      "source_id": "CoffeeCart_01",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/CoffeeCart_01/CoffeeCart_01_1k.gltf"
+    },
+    {
+      "file": "fixture_display_counter.glb",
+      "bytes": 1627456,
+      "orig_size_m": [
+        2.44,
+        0.6801,
+        0.52
+      ],
+      "scale": [
+        0.47541,
+        0.99979,
+        0.923077
+      ],
+      "fit_mode": "box",
+      "normalized_size_m": [
+        1.16,
+        0.68,
+        0.48
+      ],
+      "source_id": "modern_wooden_cabinet",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf"
+    },
+    {
+      "file": "fixture_tall_plinth.glb",
+      "bytes": 467552,
+      "orig_size_m": [
+        0.3715,
+        1.5562,
+        1.0778
+      ],
+      "scale": [
+        0.915185,
+        0.745413,
+        0.538153
+      ],
+      "fit_mode": "box",
+      "normalized_size_m": [
+        0.34,
+        1.16,
+        0.58
+      ],
+      "source_id": "wooden_display_shelves_01",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_display_shelves_01/wooden_display_shelves_01_1k.gltf"
+    },
+    {
+      "file": "fixture_bench.glb",
+      "bytes": 581612,
+      "orig_size_m": [
+        1.1649,
+        0.8893,
+        0.4965
+      ],
+      "scale": [
+        0.583719,
+        0.583719,
+        0.583719
+      ],
+      "fit_mode": "uniform",
+      "normalized_size_m": [
+        0.68,
+        0.5191,
+        0.2898
+      ],
+      "source_id": "painted_wooden_bench",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_bench/painted_wooden_bench_1k.gltf"
+    },
+    {
+      "file": "fixture_plant.glb",
+      "bytes": 865716,
+      "orig_size_m": [
+        0.1679,
+        0.2675,
+        0.1848
+      ],
+      "scale": [
+        2.381578,
+        2.381578,
+        2.381578
+      ],
+      "fit_mode": "uniform",
+      "normalized_size_m": [
+        0.3998,
+        0.637,
+        0.44
+      ],
+      "source_id": "potted_plant_04",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_04/potted_plant_04_1k.gltf"
+    }
+  ],
+  "textures": [
+    {
+      "source_id": "wood_floor",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_diff_1k.jpg",
+      "out": "floor_oak.jpg",
+      "bytes": 254048
+    }
+  ]
+}

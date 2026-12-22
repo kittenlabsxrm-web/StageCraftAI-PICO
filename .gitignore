@@ -32,3 +32,11 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# PICO plugin generated agent skills
+.agents/
+
+
+# Raw downloaded asset cache
+tools/_raw_cc0/
+

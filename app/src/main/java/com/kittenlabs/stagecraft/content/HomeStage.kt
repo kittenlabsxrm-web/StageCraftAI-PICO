@@ -1,29 +1,92 @@
 package com.kittenlabs.stagecraft.content
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.pico.spatial.core.ecs.Entity
+import com.kittenlabs.stagecraft.scene.BoothScene3D
+import com.kittenlabs.stagecraft.state.StageCraftController
+import com.kittenlabs.stagecraft.ui.BoothControlPanel
+import com.pico.spatial.core.ecs.AttachmentPanelComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
-import com.kittenlabs.stagecraft.R
-import com.pico.spatial.ui.design.PicoTheme
-import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.content.SpatialView
-import com.pico.spatial.ui.foundation.material.backgroundMaterial
-import com.pico.spatial.ui.platform.Material
+import com.pico.spatial.ui.foundation.content.panelSize
+import com.pico.spatial.ui.foundation.gesture.TargetEntity
+import com.pico.spatial.ui.foundation.gesture.detectSpatialTapGesture
 
 @Composable
 fun HomeStage() {
-    // Add your own Spatial content here
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val controller = remember(scope) { StageCraftController(scope) }
+    val scene3D = remember { BoothScene3D() }
+    // Official native-kotlin.md recommendation: narrower dp + scale ~1.85x so panel renders razor-sharp!
+    val panelSizePx = panelSize(460.dp, Dp.Unspecified)
+    val uiState = controller.uiState
 
+    DisposableEffect(Unit) {
+        onDispose {
+            controller.dispose()
+            scene3D.destroy()
+        }
+    }
+
+    SpatialView(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(context, scene3D) {
+                detectSpatialTapGesture(
+                    context = context,
+                    targetedToEntity = TargetEntity.any { hit ->
+                        scene3D.resolveFixtureIdFromHit(hit) != null
+                    },
+                ) { event ->
+                    val hitFixtureId = scene3D.resolveFixtureIdFromHit(event.targetEntity)
+                    if (hitFixtureId != null) {
+                        controller.selectFixture(hitFixtureId)
+                    }
+                }
+            },
+        attachments = {
+            AttachmentPanel(
+                id = "booth-panel",
+                size = panelSizePx,
+                alignment = AttachmentPanelComponent.Alignment.CENTER,
+            ) {
+                BoothControlPanel(
+                    uiState = uiState,
+                    onSelectChip = { controller.selectChip(it) },
+                    onRunRescue = { controller.runAgentRescue() },
+                    onReset = { controller.resetCurrentChip() },
+                    onApplyTradeoff = { controller.applyTradeoff(it) },
+                    onNextFixture = { controller.cycleSelectedFixture() },
+                )
+            }
+        },
+        initial = { content, attachments ->
+            scene3D.buildOnce(context, scope)
+            scene3D.update(uiState, scope)
+            content.addEntity(scene3D.rootEntity)
+
+            attachments.entity("booth-panel")?.let { panel ->
+                panel.components[TransformComponent::class.java]?.apply {
+                    setPosition(Vector3(0.58f, 1.32f, -1.56f))
+                    setEulerAngles(EulerAngles(0f, -14f, 0f))
+                    setScaleVector(Vector3(1.85f, 1.85f, 1.85f))
+                }
+                content.addEntity(panel)
+            }
+        },
+        update = { _, _ ->
+            scene3D.update(uiState, scope)
+        },
+    )
 }

@@ -7,7 +7,7 @@ object ReplayFixtures {
 
     val chipRescueEntry = ConstraintSpec(
         id = "rescue_entry",
-        chipLabel = "Rescue Entry (4 · >=0.90m)",
+        chipLabel = "Rescue Entry (4)",
         targetFixtureCount = 4,
         minCorridorWidthM = 0.90,
         description = "Move the counter blocking the main entrance path while keeping all 4 fixtures.",
@@ -15,7 +15,7 @@ object ReplayFixtures {
 
     val chipAddCounters = ConstraintSpec(
         id = "add_counters",
-        chipLabel = "Add 2 Counters (6 · >=0.90m)",
+        chipLabel = "Add 2 Counters (6)",
         targetFixtureCount = 6,
         minCorridorWidthM = 0.90,
         description = "Pack 2 new display counters without overlapping or blocking the tasting bar.",
@@ -23,7 +23,7 @@ object ReplayFixtures {
 
     val chipTightenAisle = ConstraintSpec(
         id = "tighten_aisle",
-        chipLabel = "Widen Aisle (5 · >=1.20m)",
+        chipLabel = "Widen 1.2m (5)",
         targetFixtureCount = 5,
         minCorridorWidthM = 1.20,
         description = "A layout passing 0.90m fails the tighter 1.20m corridor check until wings relocate.",
@@ -31,7 +31,7 @@ object ReplayFixtures {
 
     val chipOverloadTradeoff = ConstraintSpec(
         id = "overload_tradeoff",
-        chipLabel = "Overload Test (8 · >=1.10m)",
+        chipLabel = "Overload 8x (1.1m)",
         targetFixtureCount = 8,
         minCorridorWidthM = 1.10,
         description = "Exceeds perimeter capacity under conservative grid search and surfaces verified tradeoffs.",

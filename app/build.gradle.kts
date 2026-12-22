@@ -38,6 +38,9 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        noCompress += listOf("glb", "usdz", "gltf", "bin")
+    }
 }
 
 dependencies {
