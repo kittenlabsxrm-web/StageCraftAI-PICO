@@ -155,7 +155,7 @@ class BoothTools(val engine: GeometryEngine = GeometryEngine()) {
         )
     }
 
-    private fun buildVerifiedTradeoffs(state: LayoutState): List<TradeoffOption> {
+    fun buildVerifiedTradeoffs(state: LayoutState): List<TradeoffOption> {
         val options = mutableListOf<TradeoffOption>()
         val targetCorridor = state.constraint.minCorridorWidthM
 

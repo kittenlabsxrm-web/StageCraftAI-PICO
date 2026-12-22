@@ -3,32 +3,50 @@ package com.kittenlabs.stagecraft.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.kittenlabs.stagecraft.core.AgentRunResult
 import com.kittenlabs.stagecraft.core.BoothTools
 import com.kittenlabs.stagecraft.core.FixturePlacement
 import com.kittenlabs.stagecraft.core.LayoutState
+import com.kittenlabs.stagecraft.core.LiveAgentConfig
+import com.kittenlabs.stagecraft.core.LiveAgentException
+import com.kittenlabs.stagecraft.core.LiveBoothAgent
+import com.kittenlabs.stagecraft.core.LlmProvider
 import com.kittenlabs.stagecraft.core.ReplayFixtures
 import com.kittenlabs.stagecraft.core.RunMode
 import com.kittenlabs.stagecraft.core.SlotCatalog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class StageCraftController(
     private val scope: CoroutineScope,
     private val tools: BoothTools = BoothTools(),
+    private val liveAgent: LiveBoothAgent = LiveBoothAgent(tools),
 ) {
     private var animationJob: Job? = null
+    private var liveJob: Job? = null
 
     var uiState by mutableStateOf(buildInitialUiState(ReplayFixtures.chipRescueEntry.id))
         private set
 
-    private fun buildInitialUiState(chipId: String): StageCraftUiState {
+    private fun buildInitialUiState(
+        chipId: String,
+        mode: RunMode = RunMode.REPLAY,
+        liveConfig: LiveAgentConfig = LiveAgentConfig(),
+    ): StageCraftUiState {
         val state = ReplayFixtures.initialStateFor(chipId)
         val validation = tools.validateLayout(state)
         return StageCraftUiState(
-            mode = RunMode.REPLAY,
-            modelLabel = "slotCatalog=${SlotCatalog.VERSION}",
+            mode = mode,
+            liveConfig = liveConfig,
+            modelLabel = if (mode == RunMode.REPLAY) {
+                "slotCatalog=${SlotCatalog.VERSION}"
+            } else {
+                "${liveConfig.provider.shortName} · ${liveConfig.model}"
+            },
             selectedChipId = chipId,
             currentState = state,
             currentValidation = validation,
@@ -38,9 +56,92 @@ class StageCraftController(
         )
     }
 
+    fun toggleSettings(open: Boolean) {
+        uiState = uiState.copy(showSettings = open, errorMessage = null)
+    }
+
+    fun setRunMode(mode: RunMode) {
+        liveJob?.cancel()
+        val cfg = uiState.liveConfig
+        uiState = uiState.copy(
+            mode = mode,
+            isThinking = false,
+            errorMessage = null,
+            modelLabel = if (mode == RunMode.REPLAY) {
+                "slotCatalog=${SlotCatalog.VERSION}"
+            } else {
+                "${cfg.provider.shortName} · ${cfg.model}"
+            },
+        )
+    }
+
+    fun updateLiveConfig(
+        provider: LlmProvider = uiState.liveConfig.provider,
+        apiKey: String = uiState.liveConfig.apiKey,
+        model: String = uiState.liveConfig.model,
+        endpointUrl: String = uiState.liveConfig.endpointUrl,
+        customPrompt: String = uiState.liveConfig.customPrompt,
+    ) {
+        val providerChanged = provider != uiState.liveConfig.provider
+        val resolvedModel = if (providerChanged && model == uiState.liveConfig.provider.defaultModel) {
+            provider.defaultModel
+        } else {
+            model
+        }
+        val resolvedEndpoint = if (providerChanged && endpointUrl == uiState.liveConfig.provider.defaultEndpoint) {
+            provider.defaultEndpoint
+        } else {
+            endpointUrl
+        }
+        val updated = uiState.liveConfig.copy(
+            provider = provider,
+            apiKey = apiKey,
+            model = resolvedModel,
+            endpointUrl = resolvedEndpoint,
+            customPrompt = customPrompt,
+        )
+        uiState = uiState.copy(
+            liveConfig = updated,
+            errorMessage = null,
+            modelLabel = if (uiState.mode == RunMode.LIVE_BYOK) {
+                "${updated.provider.shortName} · ${updated.model}"
+            } else {
+                uiState.modelLabel
+            },
+        )
+    }
+
+    // Optional runtime demo hook for launching the emulator with BYOK extras (in-memory only; never logged).
+    fun applyRuntimeByokIntent(
+        providerName: String?,
+        apiKey: String?,
+        model: String?,
+        endpointUrl: String?,
+        customPrompt: String?,
+    ) {
+        if (apiKey.isNullOrBlank()) return
+        val provider = LlmProvider.entries.firstOrNull {
+            it.name.equals(providerName, ignoreCase = true)
+        } ?: LlmProvider.ANTHROPIC
+        val cfg = LiveAgentConfig(
+            provider = provider,
+            apiKey = apiKey,
+            model = model?.takeIf { it.isNotBlank() } ?: provider.defaultModel,
+            endpointUrl = endpointUrl?.takeIf { it.isNotBlank() } ?: provider.defaultEndpoint,
+            customPrompt = customPrompt.orEmpty(),
+        )
+        uiState = uiState.copy(
+            mode = RunMode.LIVE_BYOK,
+            liveConfig = cfg,
+            modelLabel = "${cfg.provider.shortName} · ${cfg.model}",
+            errorMessage = null,
+        )
+    }
+
     fun selectChip(chipId: String) {
         animationJob?.cancel()
-        uiState = buildInitialUiState(chipId)
+        liveJob?.cancel()
+        uiState = buildInitialUiState(chipId, mode = uiState.mode, liveConfig = uiState.liveConfig)
     }
 
     fun resetCurrentChip() {
@@ -49,16 +150,66 @@ class StageCraftController(
 
     fun runAgentRescue() {
         animationJob?.cancel()
-        val chipId = uiState.selectedChipId
-        val run = ReplayFixtures.runReplay(chipId, tools)
+        liveJob?.cancel()
+        if (uiState.mode == RunMode.LIVE_BYOK) {
+            runLiveAgentRescue()
+            return
+        }
+        val run = ReplayFixtures.runReplay(uiState.selectedChipId, tools)
+        animateAndApplyResult(run)
+    }
+
+    private fun runLiveAgentRescue() {
+        val startState = uiState.currentState
+        val configSnapshot = uiState.liveConfig
+        uiState = uiState.copy(
+            isThinking = true,
+            isAnimating = false,
+            errorMessage = null,
+            traceSteps = emptyList(),
+            notFoundUnderConservativeSearch = false,
+            tradeoffs = emptyList(),
+            notice = null,
+            modelLabel = "${configSnapshot.provider.shortName} · ${configSnapshot.model}",
+        )
+
+        liveJob = scope.launch {
+            try {
+                val liveResult = withContext(Dispatchers.IO) {
+                    liveAgent.runLiveRescue(startState, configSnapshot) { step, _ ->
+                        scope.launch(Dispatchers.Main) {
+                            uiState = uiState.copy(traceSteps = uiState.traceSteps + step)
+                        }
+                    }
+                }
+                uiState = uiState.copy(isThinking = false)
+                animateAndApplyResult(liveResult)
+            } catch (ex: LiveAgentException) {
+                // Explicit honest failure: never silently fall back to REPLAY.
+                uiState = uiState.copy(
+                    isThinking = false,
+                    isAnimating = false,
+                    errorMessage = ex.message ?: "Live agent call failed (${ex.code}).",
+                )
+            } catch (t: Throwable) {
+                uiState = uiState.copy(
+                    isThinking = false,
+                    isAnimating = false,
+                    errorMessage = t.message ?: "Unexpected live agent error.",
+                )
+            }
+        }
+    }
+
+    private fun animateAndApplyResult(run: AgentRunResult) {
         val startFixtures = uiState.currentState.fixtures
         val endFixtures = run.finalState.fixtures
 
-        // Keep initial state while animating fixture transitions; reveal verified final state on arrival.
         uiState = uiState.copy(
             mode = run.mode,
-            modelLabel = "slotCatalog=${SlotCatalog.VERSION}",
+            modelLabel = run.modelLabel,
             isAnimating = true,
+            errorMessage = null,
             traceSteps = run.traceSteps,
             notFoundUnderConservativeSearch = false,
             tradeoffs = emptyList(),
@@ -106,7 +257,7 @@ class StageCraftController(
             for (frame in 1..frames) {
                 val t = easeInOutCubic(frame.toFloat() / frames.toFloat()).toDouble()
                 uiState = uiState.copy(
-                    animatedFixtures = interpolateFixtures(startFixtures, targetState.fixtures, t)
+                    animatedFixtures = interpolateFixtures(startFixtures, targetState.fixtures, t),
                 )
                 delay(24L)
             }
@@ -138,6 +289,7 @@ class StageCraftController(
 
     fun dispose() {
         animationJob?.cancel()
+        liveJob?.cancel()
     }
 
     private fun hasPoseChange(a: List<FixturePlacement>, b: List<FixturePlacement>): Boolean {

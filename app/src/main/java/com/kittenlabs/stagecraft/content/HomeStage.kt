@@ -1,8 +1,10 @@
 package com.kittenlabs.stagecraft.content
 
+import android.app.Activity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -31,6 +33,20 @@ fun HomeStage() {
     // Official native-kotlin.md recommendation: narrower dp + scale ~1.85x so panel renders razor-sharp!
     val panelSizePx = panelSize(460.dp, Dp.Unspecified)
     val uiState = controller.uiState
+
+    // Optional runtime BYOK launch extras for hands-free emulator demos (in-memory only; never persisted).
+    LaunchedEffect(Unit) {
+        val intent = (context as? Activity)?.intent
+        if (intent != null) {
+            controller.applyRuntimeByokIntent(
+                providerName = intent.getStringExtra("byok_provider"),
+                apiKey = intent.getStringExtra("byok_api_key"),
+                model = intent.getStringExtra("byok_model"),
+                endpointUrl = intent.getStringExtra("byok_endpoint"),
+                customPrompt = intent.getStringExtra("byok_prompt"),
+            )
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -68,6 +84,12 @@ fun HomeStage() {
                     onReset = { controller.resetCurrentChip() },
                     onApplyTradeoff = { controller.applyTradeoff(it) },
                     onNextFixture = { controller.cycleSelectedFixture() },
+                    onToggleSettings = { controller.toggleSettings(it) },
+                    onSelectMode = { controller.setRunMode(it) },
+                    onSelectProvider = { controller.updateLiveConfig(provider = it) },
+                    onUpdateApiKey = { controller.updateLiveConfig(apiKey = it) },
+                    onUpdateModel = { controller.updateLiveConfig(model = it) },
+                    onUpdateCustomPrompt = { controller.updateLiveConfig(customPrompt = it) },
                 )
             }
         },
