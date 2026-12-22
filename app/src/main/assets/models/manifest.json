@@ -10,106 +10,106 @@
         1.0733
       ],
       "scale": [
-        0.682771,
-        0.682771,
-        0.682771
+        0.710451,
+        0.710451,
+        0.710451
       ],
       "fit_mode": "uniform",
       "normalized_size_m": [
-        1.48,
-        1.1728,
-        0.7328
+        1.54,
+        1.2203,
+        0.7625
       ],
       "source_id": "CoffeeCart_01",
       "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/CoffeeCart_01/CoffeeCart_01_1k.gltf"
     },
     {
       "file": "fixture_display_counter.glb",
-      "bytes": 1627456,
+      "bytes": 635716,
       "orig_size_m": [
-        2.44,
-        0.6801,
-        0.52
+        1.3269,
+        0.8301,
+        0.5753
       ],
       "scale": [
-        0.47541,
-        0.99979,
-        0.923077
+        0.874249,
+        0.874249,
+        0.874249
       ],
-      "fit_mode": "box",
+      "fit_mode": "uniform",
       "normalized_size_m": [
         1.16,
-        0.68,
-        0.48
+        0.7257,
+        0.5029
       ],
-      "source_id": "modern_wooden_cabinet",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf"
+      "source_id": "WoodenTable_03",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/WoodenTable_03/WoodenTable_03_1k.gltf"
     },
     {
       "file": "fixture_tall_plinth.glb",
-      "bytes": 467552,
+      "bytes": 535728,
       "orig_size_m": [
-        0.3715,
-        1.5562,
-        1.0778
+        0.5933,
+        2.1416,
+        0.5024
       ],
       "scale": [
-        0.915185,
-        0.745413,
-        0.538153
+        0.616358,
+        0.616358,
+        0.616358
       ],
-      "fit_mode": "box",
+      "fit_mode": "uniform",
       "normalized_size_m": [
-        0.34,
-        1.16,
-        0.58
+        0.3657,
+        1.32,
+        0.3096
       ],
-      "source_id": "wooden_display_shelves_01",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_display_shelves_01/wooden_display_shelves_01_1k.gltf"
+      "source_id": "steel_frame_shelves_02",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/steel_frame_shelves_02/steel_frame_shelves_02_1k.gltf"
     },
     {
       "file": "fixture_bench.glb",
-      "bytes": 581612,
+      "bytes": 923380,
       "orig_size_m": [
-        1.1649,
-        0.8893,
-        0.4965
+        0.4336,
+        0.9734,
+        0.5764
       ],
       "scale": [
-        0.583719,
-        0.583719,
-        0.583719
+        0.842427,
+        0.842427,
+        0.842427
       ],
       "fit_mode": "uniform",
       "normalized_size_m": [
-        0.68,
-        0.5191,
-        0.2898
+        0.3653,
+        0.82,
+        0.4856
       ],
-      "source_id": "painted_wooden_bench",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_bench/painted_wooden_bench_1k.gltf"
+      "source_id": "dining_chair_02",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dining_chair_02/dining_chair_02_1k.gltf"
     },
     {
       "file": "fixture_plant.glb",
-      "bytes": 865716,
+      "bytes": 2651936,
       "orig_size_m": [
-        0.1679,
-        0.2675,
-        0.1848
+        0.7012,
+        0.8412,
+        0.6574
       ],
       "scale": [
-        2.381578,
-        2.381578,
-        2.381578
+        0.541961,
+        0.541961,
+        0.541961
       ],
       "fit_mode": "uniform",
       "normalized_size_m": [
-        0.3998,
-        0.637,
-        0.44
+        0.38,
+        0.4559,
+        0.3563
       ],
-      "source_id": "potted_plant_04",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_04/potted_plant_04_1k.gltf"
+      "source_id": "potted_plant_02",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_02/potted_plant_02_1k.gltf"
     }
   ],
   "textures": [

@@ -78,9 +78,9 @@ fun HomeStage() {
 
             attachments.entity("booth-panel")?.let { panel ->
                 panel.components[TransformComponent::class.java]?.apply {
-                    setPosition(Vector3(0.58f, 1.32f, -1.56f))
-                    setEulerAngles(EulerAngles(0f, -14f, 0f))
-                    setScaleVector(Vector3(1.85f, 1.85f, 1.85f))
+                    setPosition(Vector3(0.56f, 1.24f, -1.70f))
+                    setEulerAngles(EulerAngles(0f, -16f, 0f))
+                    setScaleVector(Vector3(1.80f, 1.80f, 1.80f))
                 }
                 content.addEntity(panel)
             }

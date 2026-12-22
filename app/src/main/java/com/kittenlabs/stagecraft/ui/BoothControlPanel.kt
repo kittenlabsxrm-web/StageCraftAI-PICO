@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.kittenlabs.stagecraft.core.ReplayFixtures
 import com.kittenlabs.stagecraft.state.StageCraftUiState
 import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.material.backgroundMaterial
@@ -37,32 +38,32 @@ fun BoothControlPanel(
 ) {
     val validation = uiState.currentValidation
     val panelShape = RoundedCornerShape(28.dp)
-    val panelBg = Color(0xF012161E)
-    val warmBorder = Color(0x99C9A26B)
-    val cardBg = Color(0xFF1C2330)
+    val panelBg = Color(0x9E141820)
+    val glassBorder = Color(0x44FFFFFF)
+    val cardBg = Color(0x5A191F2B)
     val textPrimary = Color(0xFFFAF6F0)
-    val textMuted = Color(0xFFD0D6E2)
+    val textMuted = Color(0xFFD6DCE8)
 
     val (bannerTitle, bannerAccent, bannerBg) = when {
         uiState.isAnimating -> Triple(
             "ADJUSTING LAYOUT...",
             Color(0xFF7DD3FC),
-            Color(0xFF16324A),
+            Color(0x7316324A),
         )
         uiState.notFoundUnderConservativeSearch -> Triple(
             "OVERLOAD · TRADEOFF",
             Color(0xFFFCD34D),
-            Color(0xFF3E2D12),
+            Color(0x73422E12),
         )
         validation.passed -> Triple(
             "PATH VERIFIED  v${validation.layoutVersion}",
             Color(0xFF4ADE80),
-            Color(0xFF113524),
+            Color(0x73103623),
         )
         else -> Triple(
             "CORRIDOR BLOCKED  v${validation.layoutVersion}",
             Color(0xFFF87171),
-            Color(0xFF3F191C),
+            Color(0x73451A1E),
         )
     }
 
@@ -72,7 +73,7 @@ fun BoothControlPanel(
             .clip(panelShape)
             .backgroundMaterial(enable = true, style = Material.Regular)
             .background(panelBg)
-            .border(2.dp, warmBorder, panelShape)
+            .border(1.dp, glassBorder, panelShape)
             .padding(horizontal = 24.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -91,8 +92,8 @@ fun BoothControlPanel(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF352A1D))
-                    .border(1.dp, Color(0xFFC9A26B), RoundedCornerShape(10.dp))
+                    .background(Color(0x4D3D2E18))
+                    .border(1.dp, Color(0x99DFC08E), RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
             ) {
                 Text(
@@ -110,7 +111,7 @@ fun BoothControlPanel(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(bannerBg)
-                .border(1.5.dp, bannerAccent.copy(alpha = 0.75f), RoundedCornerShape(18.dp))
+                .border(1.dp, bannerAccent.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -162,14 +163,28 @@ fun BoothControlPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Button(onClick = onRunRescue, modifier = Modifier.weight(1.6f)) {
+            Button(
+                onClick = onRunRescue,
+                modifier = Modifier.weight(1.6f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xCC1E7A56),
+                    contentColor = Color(0xFFFFFFFF),
+                ),
+            ) {
                 Text(
                     text = "Run Agent Rescue",
                     style = PicoTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                 )
             }
-            Button(onClick = onReset, modifier = Modifier.weight(0.9f)) {
+            Button(
+                onClick = onReset,
+                modifier = Modifier.weight(0.9f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0x28FFFFFF),
+                    contentColor = Color(0xFFFAF6F0),
+                ),
+            ) {
                 Text(text = "Reset", style = PicoTheme.typography.labelLarge)
             }
         }
@@ -180,8 +195,8 @@ fun BoothControlPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF2B2214))
-                    .border(1.dp, Color(0xFFFBBF24), RoundedCornerShape(16.dp))
+                    .background(Color(0x553B2B12))
+                    .border(1.dp, Color(0x99FBBF24), RoundedCornerShape(16.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -195,6 +210,10 @@ fun BoothControlPanel(
                     Button(
                         onClick = { onApplyTradeoff(option.id) },
                         modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0x73C88A1E),
+                            contentColor = Color(0xFFFFFFFF),
+                        ),
                     ) {
                         Text(text = option.label, style = PicoTheme.typography.labelLarge)
                     }
@@ -208,6 +227,7 @@ fun BoothControlPanel(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(cardBg)
+                .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -272,7 +292,14 @@ private fun ChipBtn(
     onClick: () -> Unit,
 ) {
     val display = if (selected) "● $label" else label
-    Button(onClick = onClick, modifier = modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) Color(0x88C9A26B) else Color(0x28FFFFFF),
+            contentColor = if (selected) Color(0xFFFFFFFF) else Color(0xFFFAF6F0),
+        ),
+    ) {
         Text(
             text = display,
             style = PicoTheme.typography.labelLarge,

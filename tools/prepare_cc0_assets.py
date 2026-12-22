@@ -32,11 +32,11 @@ UA = "StageCraftAI-AssetPipeline/1.0 (+https://kittenlabs.dev)"
 # (output_filename, candidate_polyhaven_ids, target_max_w, target_max_d, target_max_h, yaw_deg, fit_mode)
 # fit_mode: "uniform" preserves exact aspect ratio; "box" fits each axis smoothly to target dims.
 MODEL_SPECS = [
-    ("hero_coffee_cart.glb", ["CoffeeCart_01"], 1.48, 0.76, 1.18, 0, "uniform"),
-    ("fixture_display_counter.glb", ["modern_wooden_cabinet"], 1.16, 0.48, 0.68, 0, "box"),
-    ("fixture_tall_plinth.glb", ["wooden_display_shelves_01"], 0.34, 0.58, 1.16, 90, "box"),
-    ("fixture_bench.glb", ["painted_wooden_bench", "wooden_stool_02"], 0.68, 0.54, 0.54, 0, "uniform"),
-    ("fixture_plant.glb", ["potted_plant_04", "potted_plant_01"], 0.44, 0.44, 0.76, 0, "uniform"),
+    ("hero_coffee_cart.glb", ["CoffeeCart_01"], 1.54, 0.80, 1.32, 0, "uniform"),
+    ("fixture_display_counter.glb", ["WoodenTable_03", "small_wooden_table_01", "modern_wooden_cabinet"], 1.16, 0.54, 0.80, 0, "uniform"),
+    ("fixture_tall_plinth.glb", ["steel_frame_shelves_02", "wooden_display_shelves_01"], 0.56, 0.52, 1.32, 0, "uniform"),
+    ("fixture_bench.glb", ["dining_chair_02", "painted_wooden_chair_01", "painted_wooden_bench"], 0.44, 0.52, 0.82, 0, "uniform"),
+    ("fixture_plant.glb", ["potted_plant_02", "potted_plant_04"], 0.38, 0.38, 0.56, 0, "uniform"),
 ]
 
 FLOOR_TEXTURE_CANDIDATES = ["wood_floor", "oak_veneer_01", "brown_planks_03", "american_walnut_veneer"]

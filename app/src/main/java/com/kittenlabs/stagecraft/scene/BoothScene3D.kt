@@ -36,10 +36,10 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
 
     companion object {
         private const val TAG = "BoothScene3D"
-        const val DIORAMA_SCALE = 0.27f
-        private const val MAX_PATH_TILES = 72
-        val DIORAMA_POSITION = Vector3(-0.44f, 1.15f, -1.66f)
-        val DIORAMA_ROTATION = EulerAngles(15f, 8f, 0f)
+        const val DIORAMA_SCALE = 0.22f
+        private const val MAX_PATH_TILES = 110
+        val DIORAMA_POSITION = Vector3(-0.34f, 1.00f, -1.78f)
+        val DIORAMA_ROTATION = EulerAngles(0f, 12f, 0f)
     }
 
     private data class FixtureVisual(
@@ -67,18 +67,21 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
     // Tracked global materials (warm Kyoto oak/walnut values tuned for linear PBR lighting)
     private val matCharcoalPlinth = pbr(0.16f, 0.16f, 0.18f, roughness = 0.45f, metallic = 0.12f)
     private val matWalnut = pbr(0.46f, 0.30f, 0.18f, roughness = 0.56f)
+    private val matWarmOak = pbr(0.58f, 0.42f, 0.26f, roughness = 0.54f)
     private val matBrass = pbr(0.84f, 0.67f, 0.36f, roughness = 0.26f, metallic = 0.80f)
     private val matEntrySlate = pbr(0.24f, 0.26f, 0.29f, roughness = 0.70f)
     private val matCreamFallback = pbr(0.93f, 0.89f, 0.82f, roughness = 0.68f)
 
-    // Sleek unlit spatial indicator materials (bound strictly to GeometryEngine output)
-    private val matPassRibbon = unlit(0.12f, 0.88f, 0.52f)
-    private val matFailStrip = unlit(0.96f, 0.28f, 0.26f)
-    private val matGoldSelect = unlit(0.98f, 0.78f, 0.26f)
+    // Translucent unlit AR spatial indicator materials (bound strictly to GeometryEngine output)
+    private val matPassRibbon = unlitTranslucent(0.16f, 0.90f, 0.58f, 0.48f)
+    private val matFailStrip = unlitTranslucent(0.96f, 0.30f, 0.28f, 0.44f)
+    private val matFailFrame = unlitTranslucent(0.98f, 0.34f, 0.30f, 0.72f)
+    private val matGoldSelect = unlitTranslucent(0.98f, 0.80f, 0.28f, 0.78f)
     private val matSoftBackGlow = unlit(1.00f, 0.94f, 0.84f)
 
-    // Seamless overlapping tile mesh (0.21m on 0.20m stride) forms a continuous glowing walkway ribbon
-    private val pathTileMesh = MeshResource.createBox(Vector3(0.215f, 0.009f, 0.215f), 0.003f).track()
+    // Thin unit slab meshes (run-length merged for zero-seam, zero-zebra translucent AR ribbons)
+    private val pathTileMesh = MeshResource.createBox(Vector3(1f, 0.004f, 1f), 0.001f).track()
+    private val blockedTileMesh = MeshResource.createBox(Vector3(0.198f, 0.004f, 0.198f), 0.001f).track()
     private val unitBarMesh = MeshResource.createBox(Vector3(1f, 1f, 1f), 0.02f).track()
 
     private var built = false
@@ -137,43 +140,43 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         val d = config.depthM.toFloat()
 
         // Sleek chamfered dark charcoal museum plinth with brushed brass perimeter inlay
-        shellLayer.addChild(box("PlinthBase", Vector3(w + 0.24f, 0.09f, d + 0.24f), 0.03f, matCharcoalPlinth, Vector3(0f, -0.065f, 0f)))
-        shellLayer.addChild(box("BrassTrimFront", Vector3(w + 0.25f, 0.016f, 0.025f), 0.005f, matBrass, Vector3(0f, -0.022f, (d + 0.24f) * 0.5f)))
-        shellLayer.addChild(box("BrassTrimLeft", Vector3(0.025f, 0.016f, d + 0.25f), 0.005f, matBrass, Vector3(-(w + 0.24f) * 0.5f, -0.022f, 0f)))
-        shellLayer.addChild(box("BrassTrimRight", Vector3(0.025f, 0.016f, d + 0.25f), 0.005f, matBrass, Vector3((w + 0.24f) * 0.5f, -0.022f, 0f)))
+        shellLayer.addChild(box("PlinthBase", Vector3(w + 0.20f, 0.055f, d + 0.20f), 0.025f, matCharcoalPlinth, Vector3(0f, -0.045f, 0f)))
+        shellLayer.addChild(box("BrassTrimFront", Vector3(w + 0.21f, 0.012f, 0.020f), 0.004f, matBrass, Vector3(0f, -0.022f, (d + 0.20f) * 0.5f)))
+        shellLayer.addChild(box("BrassTrimLeft", Vector3(0.020f, 0.012f, d + 0.21f), 0.004f, matBrass, Vector3(-(w + 0.20f) * 0.5f, -0.022f, 0f)))
+        shellLayer.addChild(box("BrassTrimRight", Vector3(0.020f, 0.012f, d + 0.21f), 0.004f, matBrass, Vector3((w + 0.20f) * 0.5f, -0.022f, 0f)))
 
         // Textured oak floor deck (top flush at y = 0.0f)
         shellLayer.addChild(box("OakFloorDeck", Vector3(w, 0.03f, d), 0.008f, floorMat, Vector3(0f, -0.015f, 0f)))
 
-        // Venetian plaster architectural back wall (tall enough that KISSA CRAFT clears the espresso machine)
-        val wallH = 2.18f
+        // Airy Venetian plaster back wall tall enough that KISSA CRAFT sits cleanly above the espresso cart
+        val wallH = 2.04f
         val backZ = -d * 0.5f - 0.04f
-        shellLayer.addChild(box("BackWallPlaster", Vector3(w + 0.14f, wallH, 0.08f), 0.015f, plasterMat, Vector3(0f, wallH * 0.5f, backZ)))
+        shellLayer.addChild(box("BackWallPlaster", Vector3(w + 0.14f, wallH, 0.07f), 0.015f, plasterMat, Vector3(0f, wallH * 0.5f, backZ)))
         // Warm brass top coping cap on back wall
-        shellLayer.addChild(box("BackWallCap", Vector3(w + 0.16f, 0.035f, 0.10f), 0.008f, matBrass, Vector3(0f, wallH + 0.015f, backZ)))
+        shellLayer.addChild(box("BackWallCap", Vector3(w + 0.16f, 0.026f, 0.09f), 0.007f, matBrass, Vector3(0f, wallH + 0.012f, backZ)))
 
-        // Vertical warm oak architectural wood slats flanking both sides of the signage panel
-        val slatCount = 6
-        for (i in 0 until slatCount) {
-            val offsetFromEdge = 0.18f + i * 0.14f
-            shellLayer.addChild(box("SlatL_$i", Vector3(0.06f, wallH - 0.08f, 0.045f), 0.008f, matWalnut, Vector3(-w * 0.5f + offsetFromEdge, wallH * 0.5f, backZ + 0.055f)))
-            shellLayer.addChild(box("SlatR_$i", Vector3(0.06f, wallH - 0.08f, 0.045f), 0.008f, matWalnut, Vector3(w * 0.5f - offsetFromEdge, wallH * 0.5f, backZ + 0.055f)))
+        // 3 airy warm-oak vertical ribs flanking each side of the signage plaque
+        val ribCount = 3
+        for (i in 0 until ribCount) {
+            val offsetFromEdge = 0.22f + i * 0.26f
+            shellLayer.addChild(box("RibL_$i", Vector3(0.036f, wallH - 0.08f, 0.036f), 0.006f, matWarmOak, Vector3(-w * 0.5f + offsetFromEdge, wallH * 0.5f, backZ + 0.048f)))
+            shellLayer.addChild(box("RibR_$i", Vector3(0.036f, wallH - 0.08f, 0.036f), 0.006f, matWarmOak, Vector3(w * 0.5f - offsetFromEdge, wallH * 0.5f, backZ + 0.048f)))
         }
 
-        // Bespoke Nano Banana "KISSA CRAFT · SPECIALTY COFFEE · TOKYO" brand signage plaque raised above cart
-        val signW = 2.02f
-        val signH = 1.04f
-        val signY = 1.56f
-        val signZ = backZ + 0.056f
-        shellLayer.addChild(box("SignBacking", Vector3(signW + 0.07f, signH + 0.07f, 0.025f), 0.01f, matBrass, Vector3(0f, signY, signZ - 0.012f)))
-        shellLayer.addChild(box("SignGraphic", Vector3(signW, signH, 0.014f), 0.004f, signageMat, Vector3(0f, signY, signZ)))
+        // Exact 16:9 "KISSA CRAFT" brand signage plaque (1344x756 -> 1.778 aspect) with clear gap above cart
+        val signW = 1.24f
+        val signH = 0.70f
+        val signY = 1.62f
+        val signZ = backZ + 0.052f
+        shellLayer.addChild(box("SignBacking", Vector3(signW + 0.055f, signH + 0.055f, 0.020f), 0.008f, matBrass, Vector3(0f, signY, signZ - 0.010f)))
+        shellLayer.addChild(box("SignGraphic", Vector3(signW, signH, 0.012f), 0.004f, signageMat, Vector3(0f, signY, signZ)))
 
         // Subtle warm light strip grazing behind hero counter
-        shellLayer.addChild(box("WarmCoveGlow", Vector3(1.65f, 0.025f, 0.025f), 0.008f, matSoftBackGlow, Vector3(0f, 0.10f, backZ + 0.05f)))
+        shellLayer.addChild(box("WarmCoveGlow", Vector3(1.60f, 0.020f, 0.020f), 0.007f, matSoftBackGlow, Vector3(0f, 0.09f, backZ + 0.045f)))
 
-        // Low sleek walnut curbs on left & right perimeter (preserves wide unobstructed sightlines)
-        shellLayer.addChild(box("LeftCurb", Vector3(0.06f, 0.14f, d + 0.02f), 0.01f, matWalnut, Vector3(-w * 0.5f - 0.03f, 0.07f, 0f)))
-        shellLayer.addChild(box("RightCurb", Vector3(0.06f, 0.14f, d + 0.02f), 0.01f, matWalnut, Vector3(w * 0.5f + 0.03f, 0.07f, 0f)))
+        // Refined ultra-low warm oak threshold edges on left & right perimeter
+        shellLayer.addChild(box("LeftCurb", Vector3(0.05f, 0.045f, d + 0.02f), 0.008f, matWarmOak, Vector3(-w * 0.5f - 0.025f, 0.0225f, 0f)))
+        shellLayer.addChild(box("RightCurb", Vector3(0.05f, 0.045f, d + 0.02f), 0.008f, matWarmOak, Vector3(w * 0.5f + 0.025f, 0.0225f, 0f)))
 
         // Refined entrance welcome threshold flush on floor
         val entry = config.entranceApron
@@ -250,9 +253,14 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             }
 
             val pos = toLocal(placement.centerX, placement.centerZ)
+            val visualYaw = if (placement.yawDeg == 90 && placement.centerX > config.widthM * 0.65) {
+                -90f
+            } else {
+                placement.yawDeg.toFloat()
+            }
             visual.root.components[TransformComponent::class.java]?.apply {
                 setPosition(Vector3(pos.x, 0f, pos.z))
-                setEulerAngles(EulerAngles(0f, placement.yawDeg.toFloat(), 0f))
+                setEulerAngles(EulerAngles(0f, visualYaw, 0f))
             }
 
             // Sleek flush floor perimeter frame (coral red when blocking, champagne gold when selected)
@@ -261,7 +269,7 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             when {
                 isBlocked -> {
                     visual.frameGroup.enabled = true
-                    visual.frameBars.forEach { it.components.set(ModelComponent(unitBarMesh, matFailStrip)) }
+                    visual.frameBars.forEach { it.components.set(ModelComponent(unitBarMesh, matFailFrame)) }
                 }
                 isSelected -> {
                     visual.frameGroup.enabled = true
@@ -273,26 +281,43 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             }
         }
 
-        // Ultra-thin flush floor walkway ribbon (emerald green PASS) or warning strips (coral FAIL)
-        val cells: List<GridCell> = if (state.currentValidation.passed) {
-            sampleCells(state.currentValidation.pathCells, MAX_PATH_TILES)
+        // Translucent flush AR floor overlay: seamless run-length emerald ribbon (PASS) or soft coral blocked zone (FAIL)
+        val isPass = state.currentValidation.passed
+        if (isPass) {
+            val runs = mergePathRuns(state.currentValidation.pathCells)
+            for (i in 0 until MAX_PATH_TILES) {
+                val tile = pathTilePool[i]
+                if (i < runs.size && !state.isAnimating) {
+                    val run = runs[i]
+                    val local = toLocal(run.centerX, run.centerZ)
+                    tile.enabled = true
+                    tile.components.set(ModelComponent(pathTileMesh, matPassRibbon))
+                    tile.components[TransformComponent::class.java]?.apply {
+                        setPosition(Vector3(local.x, 0.005f, local.z))
+                        setScaleVector(Vector3(run.width.toFloat(), 1f, run.depth.toFloat()))
+                    }
+                } else {
+                    tile.enabled = false
+                }
+            }
         } else {
-            sampleCells(state.currentValidation.blockedSpineCells, MAX_PATH_TILES)
-        }
-        val tileMat = if (state.currentValidation.passed) matPassRibbon else matFailStrip
-
-        for (i in 0 until MAX_PATH_TILES) {
-            val tile = pathTilePool[i]
-            if (i < cells.size && !state.isAnimating) {
-                val cell = cells[i]
-                val wx = (cell.gx + 0.5) * config.cellSizeM
-                val wz = (cell.gz + 0.5) * config.cellSizeM
-                val local = toLocal(wx, wz)
-                tile.enabled = true
-                tile.components.set(ModelComponent(pathTileMesh, tileMat))
-                tile.components[TransformComponent::class.java]?.setPosition(Vector3(local.x, 0.009f, local.z))
-            } else {
-                tile.enabled = false
+            val cells = sampleBlockedZone(state.currentValidation.blockedSpineCells, MAX_PATH_TILES)
+            for (i in 0 until MAX_PATH_TILES) {
+                val tile = pathTilePool[i]
+                if (i < cells.size && !state.isAnimating) {
+                    val cell = cells[i]
+                    val wx = (cell.gx + 0.5) * config.cellSizeM
+                    val wz = (cell.gz + 0.5) * config.cellSizeM
+                    val local = toLocal(wx, wz)
+                    tile.enabled = true
+                    tile.components.set(ModelComponent(blockedTileMesh, matFailStrip))
+                    tile.components[TransformComponent::class.java]?.apply {
+                        setPosition(Vector3(local.x, 0.005f, local.z))
+                        setScaleVector(Vector3(1f, 1f, 1f))
+                    }
+                } else {
+                    tile.enabled = false
+                }
             }
         }
     }
@@ -339,9 +364,9 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
                     }
                     FixtureKind.SEATING_PLANTER -> {
                         val bench = Entity.loadSuspend("asset://models/fixture_bench.glb")
-                        attachLoadedModel(visual, bench, Vector3(-0.14f, 0f, 0f))
+                        attachLoadedModel(visual, bench, Vector3(-0.20f, 0f, 0f))
                         val plant = Entity.loadSuspend("asset://models/fixture_plant.glb")
-                        attachLoadedModel(visual, plant, Vector3(0.26f, 0f, 0f))
+                        attachLoadedModel(visual, plant, Vector3(0.22f, 0f, 0f))
                     }
                 }
             } catch (t: Throwable) {
@@ -388,7 +413,7 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
     }
 
     private fun scaledBar(name: String, scale: Vector3, pos: Vector3): ModelEntity =
-        ModelEntity(unitBarMesh, matFailStrip).apply {
+        ModelEntity(unitBarMesh, matFailFrame).apply {
             setName(name)
             components[TransformComponent::class.java]?.apply {
                 setPosition(pos)
@@ -396,10 +421,54 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             }
         }
 
-    private fun sampleCells(cells: List<GridCell>, maxCount: Int): List<GridCell> {
+    private data class RibbonRun(val centerX: Double, val centerZ: Double, val width: Double, val depth: Double)
+
+    // Merges consecutive collinear path cells into sleek seamless strips (no overlapping alpha stripes).
+    private fun mergePathRuns(cells: List<GridCell>): List<RibbonRun> {
         if (cells.isEmpty()) return emptyList()
-        val evenCells = cells.filter { it.gx % 2 == 0 && it.gz % 2 == 0 }
-        val source = if (evenCells.isNotEmpty()) evenCells else cells
+        val s = config.cellSizeM
+        val runs = mutableListOf<RibbonRun>()
+        var i = 0
+        while (i < cells.size) {
+            val start = cells[i]
+            var end = start
+            var j = i + 1
+            if (j < cells.size) {
+                val sameCol = cells[j].gx == start.gx
+                val sameRow = cells[j].gz == start.gz
+                if (sameCol) {
+                    while (j < cells.size && cells[j].gx == start.gx) {
+                        end = cells[j]
+                        j++
+                    }
+                } else if (sameRow) {
+                    while (j < cells.size && cells[j].gz == start.gz) {
+                        end = cells[j]
+                        j++
+                    }
+                }
+            }
+            val minGx = minOf(start.gx, end.gx)
+            val maxGx = maxOf(start.gx, end.gx)
+            val minGz = minOf(start.gz, end.gz)
+            val maxGz = maxOf(start.gz, end.gz)
+            runs.add(
+                RibbonRun(
+                    centerX = (minGx + maxGx + 1) * 0.5 * s,
+                    centerZ = (minGz + maxGz + 1) * 0.5 * s,
+                    width = (maxGx - minGx + 1) * s + 0.06,
+                    depth = (maxGz - minGz + 1) * s,
+                ),
+            )
+            i = j
+        }
+        return runs
+    }
+
+    private fun sampleBlockedZone(cells: List<GridCell>, maxCount: Int): List<GridCell> {
+        if (cells.isEmpty()) return emptyList()
+        val strided = cells.filter { it.gx % 2 == 0 && it.gz % 2 == 0 }
+        val source = if (strided.isNotEmpty()) strided else cells
         if (source.size <= maxCount) return source
         val step = kotlin.math.ceil(source.size.toDouble() / maxCount.toDouble()).toInt().coerceAtLeast(1)
         return source.filterIndexed { index, _ -> index % step == 0 }.take(maxCount)
@@ -469,6 +538,12 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         setBaseColor(Color4(r, g, b, 1f))
         toGlobal()
     }.also { globalResources.add(it) }
+
+    private fun unlitTranslucent(r: Float, g: Float, b: Float, a: Float): UnlitMaterial =
+        UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+            setBaseColor(Color4(r, g, b, a))
+            toGlobal()
+        }.also { globalResources.add(it) }
 
     private fun <T : Resource> T.track(): T {
         toGlobal()
