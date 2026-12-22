@@ -45,11 +45,11 @@ def generate_hinoki_floor_and_grain() -> bytes:
         # Lift luminance and shift toward warm pale blonde hinoki (#DEC6A6 - #C8A981)
         lum = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
         lum_norm = np.clip((lum - lum.min()) / max(1e-4, lum.max() - lum.min()), 0.0, 1.0)
-        # Rich warm pale Japanese hinoki / honey white-oak contrast (prevents wash-out under PBR lights)
-        t = 0.44 + lum_norm * 0.56
-        out_r = np.clip(t * 218.0 + 6.0, 0, 255)
-        out_g = np.clip(t * 182.0 + 4.0, 0, 255)
-        out_b = np.clip(t * 138.0 + 2.0, 0, 255)
+        # Rich warm sunlit honey white-oak contrast (matching left-window daylight warmth)
+        t = 0.40 + lum_norm * 0.60
+        out_r = np.clip(t * 224.0 + 4.0, 0, 255)
+        out_g = np.clip(t * 182.0 + 2.0, 0, 255)
+        out_b = np.clip(t * 130.0, 0, 255)
         floor_arr = np.stack([out_r, out_g, out_b], axis=2).astype(np.uint8)
     else:
         rng = np.random.default_rng(7)
@@ -85,8 +85,8 @@ def generate_hinoki_floor_and_grain() -> bytes:
     tone = np.clip(0.95 + wave + fine + noise, 0.84, 1.05)
     grain_arr = np.stack([
         np.clip(tone * 226.0, 0, 255),
-        np.clip(tone * 198.0, 0, 255),
-        np.clip(tone * 160.0, 0, 255),
+        np.clip(tone * 190.0, 0, 255),
+        np.clip(tone * 144.0, 0, 255),
     ], axis=2).astype(np.uint8)
     buf = io.BytesIO()
     Image.fromarray(grain_arr, mode="RGB").save(buf, format="JPEG", quality=88, optimize=True)
@@ -109,39 +109,77 @@ def generate_warm_plaster():
     )
     n1 = (np.asarray(c1_img, dtype=np.float32) / 255.0 - 0.5) * 14.0
     n2 = (np.asarray(c2_img, dtype=np.float32) / 255.0 - 0.5) * 5.0
-    out_arr = np.clip(base + (n1 + n2)[:, :, None], 0, 255).astype(np.uint8)
+    plaster = base + (n1 + n2)[:, :, None]
+    # Bake subtle wall-to-floor ambient occlusion gradient along bottom 16%
+    grad = np.ones((h,), dtype=np.float32)
+    ao_rows = int(h * 0.16)
+    grad[h - ao_rows:] = np.linspace(1.0, 0.84, ao_rows, dtype=np.float32)
+    plaster *= grad[:, None, None]
+    out_arr = np.clip(plaster, 0, 255).astype(np.uint8)
     out_path = OUT_TEX_DIR / "wall_plaster.jpg"
     Image.fromarray(out_arr, mode="RGB").save(out_path, format="JPEG", quality=92, optimize=True)
     print(f"  OK {out_path.name} ({out_path.stat().st_size // 1024} KB)")
 
 
 def generate_soft_shadow_png():
-    """256x256 RGBA Gaussian-blurred rounded-rectangle contact shadow with soft outer falloff to alpha 0."""
+    """256x256 RGBA Gaussian-blurred rounded-rectangle AO contact shadow with guaranteed zero-alpha border."""
     OUT_TEX_DIR.mkdir(parents=True, exist_ok=True)
     size = 256
-    pad = 48
-    mask = Image.new("L", (size, size), 0)
-    # Draw soft rounded rect in the inner region using numpy
+    pad = 44
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     cx, cy = size * 0.5, size * 0.5
     hx, hy = cx - pad, cy - pad
-    r = 26.0
+    r = 32.0
     qx = np.maximum(np.abs(xx - cx) - (hx - r), 0.0)
     qy = np.maximum(np.abs(yy - cy) - (hy - r), 0.0)
     sdf = np.sqrt(qx * qx + qy * qy) - r
     inner = np.clip(1.0 - np.maximum(sdf, 0.0) / 14.0, 0.0, 1.0)
     mask = Image.fromarray((inner * 255.0).astype(np.uint8), mode="L")
-    mask = mask.filter(ImageFilter.GaussianBlur(radius=18))
-    alpha = (np.asarray(mask, dtype=np.float32) * 0.68).clip(0, 255).astype(np.uint8)
-    # Warm dark espresso-brown tint (#1D1610) looks far more natural on wood than pure cold black
+    mask = mask.filter(ImageFilter.GaussianBlur(radius=22))
+    alpha = (np.asarray(mask, dtype=np.float32) * 0.50).clip(0, 255)
+    # Explicitly fade outer 16px border to exact 0 so box sides never show a seam
+    edge_dist = np.minimum(np.minimum(xx, size - 1 - xx), np.minimum(yy, size - 1 - yy))
+    border_fade = np.clip((edge_dist - 4.0) / 16.0, 0.0, 1.0)
+    alpha = (alpha * border_fade).astype(np.uint8)
     rgba = np.zeros((size, size, 4), dtype=np.uint8)
-    rgba[:, :, 0] = 29
-    rgba[:, :, 1] = 22
-    rgba[:, :, 2] = 16
+    rgba[:, :, 0] = 16
+    rgba[:, :, 1] = 11
+    rgba[:, :, 2] = 7
     rgba[:, :, 3] = alpha
     out_path = OUT_TEX_DIR / "shadow_soft.png"
     Image.fromarray(rgba, mode="RGBA").save(out_path, format="PNG", optimize=True)
     print(f"  OK {out_path.name} ({out_path.stat().st_size // 1024} KB)")
+
+
+def enhance_signage_contrast():
+    """Idempotently darken KISSA CRAFT lettering to crisp espresso charcoal while keeping cream plaster clean."""
+    sign_path = OUT_TEX_DIR / "booth_signage.jpg"
+    backup_path = RAW_TEX_DIR / "booth_signage_orig.jpg"
+    if not sign_path.exists():
+        print("  SKIP booth_signage.jpg (not found)")
+        return
+    if not backup_path.exists():
+        backup_path.parent.mkdir(parents=True, exist_ok=True)
+        backup_path.write_bytes(sign_path.read_bytes())
+    im = Image.open(backup_path).convert("RGB")
+    arr = np.asarray(im, dtype=np.float32)
+    lum = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+    # Darken ink pixels (lum < 210) sharply to espresso charcoal (#2A2521) without touching cream plaster background
+    ink_strength = np.clip((212.0 - lum) / 55.0, 0.0, 1.0)
+    ink_rgb = np.array([42.0, 37.0, 33.0], dtype=np.float32)
+    bg_rgb = np.array([237.0, 229.0, 215.0], dtype=np.float32)
+    # Blend original slightly darker cream where background, crisp dark charcoal where text/emblem
+    blended = arr * (1.0 - ink_strength[:, :, None]) + ink_rgb * ink_strength[:, :, None]
+    # Thicken ultra-fine serif strokes slightly with MinFilter(3) so lettering stays bold after 3D mipmapping
+    blended_img = Image.fromarray(np.clip(blended, 0, 255).astype(np.uint8), mode="RGB")
+    thickened = blended_img.filter(ImageFilter.MinFilter(3))
+    out_arr = np.asarray(thickened, dtype=np.float32)
+    # Restore clean cream plaster background pixels without touching thickened dark ink
+    bg_mask = np.clip((lum - 215.0) / 30.0, 0.0, 1.0)[:, :, None] * 0.25
+    out_arr = np.clip(out_arr * (1.0 - bg_mask) + bg_rgb * bg_mask, 0, 255).astype(np.uint8)
+    out_img = Image.fromarray(out_arr, mode="RGB")
+    out_img.save(sign_path, format="JPEG", quality=94, optimize=True)
+    print(f"  OK {sign_path.name} contrast enhanced ({sign_path.stat().st_size // 1024} KB)")
 
 
 # ---------------------------------------------------------------------------
@@ -501,12 +539,12 @@ def make_materials() -> List[dict]:
                 "roughnessFactor": 0.62,
             },
         },
-        # 1 MAT_OAK_ACCENT (uses texture 0 tinted warmer)
+        # 1 MAT_OAK_ACCENT (uses texture 0 tinted warmer honey-oak for depth on flutes/shelves)
         {
             "name": "WarmOakAccent",
             "pbrMetallicRoughness": {
                 "baseColorTexture": {"index": 0},
-                "baseColorFactor": [0.89, 0.80, 0.68, 1.0],
+                "baseColorFactor": [0.84, 0.72, 0.56, 1.0],
                 "metallicFactor": 0.0,
                 "roughnessFactor": 0.58,
             },
@@ -828,10 +866,10 @@ def build_olive_tree(grain_jpg: bytes) -> dict:
     m = GlbModelBuilder(make_materials(), [grain_jpg])
     rng = np.random.default_rng(123)
 
-    # Sculpted matte cream ceramic pot
-    m.add_cylinder(MAT_PORCELAIN, 0, 0.0, 0, 0.115, 0.145, 0.25, segs=20)
-    m.add_cylinder(MAT_PORCELAIN, 0, 0.25, 0, 0.145, 0.132, 0.055, segs=20)
-    m.add_cylinder(MAT_SOIL, 0, 0.285, 0, 0.120, 0.120, 0.016, segs=18)
+    # Sleek matte cream ceramic pot (compact footprint to leave generous space beside bench)
+    m.add_cylinder(MAT_PORCELAIN, 0, 0.0, 0, 0.095, 0.118, 0.22, segs=20)
+    m.add_cylinder(MAT_PORCELAIN, 0, 0.22, 0, 0.118, 0.106, 0.045, segs=20)
+    m.add_cylinder(MAT_SOIL, 0, 0.250, 0, 0.098, 0.098, 0.014, segs=18)
 
     # Slender branching olive trunk
     trunk_pts = [
@@ -908,6 +946,7 @@ def main():
     grain_jpg = generate_hinoki_floor_and_grain()
     generate_warm_plaster()
     generate_soft_shadow_png()
+    enhance_signage_contrast()
 
     print("=== Building 5 Cohesive Kyoto Hinoki PBR .glb Models ===")
     models = [

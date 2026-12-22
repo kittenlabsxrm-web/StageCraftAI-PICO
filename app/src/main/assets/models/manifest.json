@@ -4,7 +4,7 @@
   "models": [
     {
       "file": "hero_coffee_cart.glb",
-      "bytes": 151660,
+      "bytes": 151188,
       "normalized_size_m": [
         1.5,
         1.206,
@@ -14,7 +14,7 @@
     },
     {
       "file": "fixture_display_counter.glb",
-      "bytes": 146228,
+      "bytes": 145756,
       "normalized_size_m": [
         1.16,
         0.905,
@@ -24,7 +24,7 @@
     },
     {
       "file": "fixture_tall_plinth.glb",
-      "bytes": 75376,
+      "bytes": 74908,
       "normalized_size_m": [
         0.544,
         1.543,
@@ -34,7 +34,7 @@
     },
     {
       "file": "fixture_bench.glb",
-      "bytes": 39040,
+      "bytes": 38568,
       "normalized_size_m": [
         0.48,
         0.441,
@@ -44,7 +44,7 @@
     },
     {
       "file": "fixture_plant.glb",
-      "bytes": 107740,
+      "bytes": 107272,
       "normalized_size_m": [
         0.485,
         0.9224,
@@ -60,11 +60,11 @@
     },
     {
       "out": "wall_plaster.jpg",
-      "bytes": 14675
+      "bytes": 16251
     },
     {
       "out": "shadow_soft.png",
-      "bytes": 9309
+      "bytes": 7997
     }
   ]
 }

@@ -38,9 +38,9 @@ fun BoothControlPanel(
 ) {
     val validation = uiState.currentValidation
     val panelShape = RoundedCornerShape(28.dp)
-    val panelBg = Color(0x8A1A1E24)
-    val glassBorder = Color(0x55FFFFFF)
-    val cardBg = Color(0x5A191F2B)
+    val panelBg = Color(0x6E12161E)
+    val glassBorder = Color(0x66FFFFFF)
+    val cardBg = Color(0x52151B26)
     val textPrimary = Color(0xFFFAF6F0)
     val textMuted = Color(0xFFD6DCE8)
 
@@ -71,9 +71,9 @@ fun BoothControlPanel(
         modifier = Modifier
             .fillMaxWidth()
             .clip(panelShape)
-            .backgroundMaterial(enable = true, style = Material.Regular)
+            .backgroundMaterial(enable = true, style = Material.Thin)
             .background(panelBg)
-            .border(1.dp, glassBorder, panelShape)
+            .border(1.2.dp, glassBorder, panelShape)
             .padding(horizontal = 24.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -181,7 +181,7 @@ fun BoothControlPanel(
                 onClick = onReset,
                 modifier = Modifier.weight(0.9f),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x28FFFFFF),
+                    containerColor = Color(0x30FFFFFF),
                     contentColor = Color(0xFFFAF6F0),
                 ),
             ) {
@@ -296,7 +296,7 @@ private fun ChipBtn(
         onClick = onClick,
         modifier = modifier,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) Color(0x88C9A26B) else Color(0x28FFFFFF),
+            containerColor = if (selected) Color(0x88C9A26B) else Color(0x30FFFFFF),
             contentColor = if (selected) Color(0xFFFFFFFF) else Color(0xFFFAF6F0),
         ),
     ) {

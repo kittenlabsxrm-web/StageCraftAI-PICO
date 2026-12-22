@@ -65,22 +65,22 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
     private val pathTilePool = mutableListOf<ModelEntity>()
     private val globalResources = mutableListOf<Resource>()
 
-    // Tracked global materials (cohesive pale Japanese hinoki / cream lime-plaster / champagne brass)
-    private val matHinokiTrim = pbr(0.82f, 0.71f, 0.55f, roughness = 0.56f)
-    private val matHinokiSlat = pbr(0.76f, 0.63f, 0.46f, roughness = 0.54f)
+    // Tracked global materials (warm honey-hinoki / cream lime-plaster / champagne brass)
+    private val matHinokiTrim = pbr(0.78f, 0.65f, 0.47f, roughness = 0.56f)
+    private val matHinokiSlat = pbr(0.70f, 0.56f, 0.39f, roughness = 0.54f)
     private val matBrass = pbr(0.84f, 0.72f, 0.48f, roughness = 0.30f, metallic = 0.72f)
     private val matEntrySlate = pbr(0.28f, 0.30f, 0.32f, roughness = 0.78f)
     private val matCreamFallback = pbr(0.95f, 0.92f, 0.87f, roughness = 0.78f)
 
-    // Translucent unlit AR spatial indicator materials (bound strictly to GeometryEngine output)
-    private val matPassRibbon = unlitTranslucent(0.26f, 0.90f, 0.58f, 0.38f)
-    private val matFailStrip = unlitTranslucent(0.96f, 0.34f, 0.30f, 0.40f)
-    private val matFailFrame = unlitTranslucent(0.96f, 0.34f, 0.30f, 0.72f)
+    // Translucent unlit AR spatial indicator materials (subtle coral blocked tint, silky mint PASS)
+    private val matPassRibbon = unlitTranslucent(0.24f, 0.88f, 0.56f, 0.34f)
+    private val matFailStrip = unlitTranslucent(0.96f, 0.32f, 0.28f, 0.24f)
+    private val matFailFrame = unlitTranslucent(0.96f, 0.32f, 0.28f, 0.58f)
     private val matGoldSelect = unlitTranslucent(0.98f, 0.82f, 0.38f, 0.74f)
     private val matWarmLedGlow = unlit(1.00f, 0.95f, 0.82f)
 
-    // Thin unit slab meshes (run-length merged for zero-seam, zero-zebra translucent AR ribbons)
-    private val pathTileMesh = MeshResource.createBox(Vector3(1f, 0.004f, 1f), 0.001f).track()
+    // Thin unit slab meshes (smooth continuous walkway + subtle blocked floor tint)
+    private val pathTileMesh = MeshResource.createBox(Vector3(1f, 0.004f, 1f), 0.002f).track()
     private val blockedTileMesh = MeshResource.createBox(Vector3(0.198f, 0.004f, 0.198f), 0.001f).track()
     private val unitBarMesh = MeshResource.createBox(Vector3(1f, 1f, 1f), 0.02f).track()
 
@@ -102,16 +102,16 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             setScaleVector(Vector3(DIORAMA_SCALE, DIORAMA_SCALE, DIORAMA_SCALE))
         }
 
-        // Match daylight streaming from the left living-room window with richer shadow contrast
+        // Warm golden sunlight from front-left living-room curtains + cool low fill for rich 3D shadow depth
         val keyLight = Entity().apply {
             setName("BoothKeyLight")
-            components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.87f, 1.0f), 1.55f))
-            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(40f, 52f, 0f))
+            components.set(DirectionalLightComponent(Color4(1.0f, 0.92f, 0.79f, 1.0f), 2.10f))
+            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(38f, -58f, 0f))
         }
         val fillLight = Entity().apply {
             setName("BoothFillLight")
-            components.set(DirectionalLightComponent(Color4(0.90f, 0.94f, 1.0f, 1.0f), 0.48f))
-            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(28f, -125f, 0f))
+            components.set(DirectionalLightComponent(Color4(0.86f, 0.91f, 1.0f, 1.0f), 0.26f))
+            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(25f, 125f, 0f))
         }
         rootEntity.addChild(keyLight)
         rootEntity.addChild(fillLight)
@@ -123,7 +123,7 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         val floorMat = createTexturedPbr(context, "textures/floor_oak.jpg", roughness = 0.60f) ?: matHinokiTrim
         val plasterMat = createTexturedPbr(context, "textures/wall_plaster.jpg", roughness = 0.86f) ?: matCreamFallback
         val signageMat = createTexturedUnlit(context, "textures/booth_signage.jpg") ?: matCreamFallback
-        shadowMat = createTexturedTranslucentUnlit(context, "textures/shadow_soft.png", alpha = 0.88f)
+        shadowMat = createTexturedTranslucentUnlit(context, "textures/shadow_soft.png", alpha = 0.72f)
 
         buildArchitecturalShell(floorMat, plasterMat, signageMat)
         buildPathTilePool()
@@ -142,10 +142,10 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         val w = config.widthM.toFloat()
         val d = config.depthM.toFloat()
 
-        // Soft contact shadow grounding the booth plinth naturally onto the living-room coffee table
+        // Directional soft AO shadow grounding the booth plinth firmly onto the walnut coffee table
         shadowMat?.let { sm ->
             shellLayer.addChild(
-                box("PlinthTableShadow", Vector3(w + 0.58f, 0.002f, d + 0.58f), 0.001f, sm, Vector3(0.06f, -0.055f, 0.04f))
+                box("PlinthTableShadow", Vector3(w + 0.96f, 0.002f, d + 0.96f), 0.001f, sm, Vector3(0.14f, -0.053f, 0.12f))
             )
         }
 
@@ -196,7 +196,7 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         val barPos = toLocal(bar.centerX, bar.centerZ)
         shadowMat?.let { sm ->
             shellLayer.addChild(
-                box("HeroBarShadow", Vector3(1.72f, 0.002f, 0.90f), 0.001f, sm, Vector3(barPos.x, 0.002f, barPos.z + 0.02f))
+                box("HeroBarShadow", Vector3(1.88f, 0.002f, 1.06f), 0.001f, sm, Vector3(barPos.x + 0.08f, 0.002f, barPos.z + 0.07f))
             )
         }
 
@@ -351,16 +351,16 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         val ownedIds = mutableListOf(root.id)
         entityToFixtureId[root.id] = placement.id
 
-        // Soft ambient contact shadow grounding every fixture onto the pale-hinoki floor deck
+        // Soft directional AO contact shadow grounding every fixture onto the honey-oak floor deck
         shadowMat?.let { sm ->
             root.addChild(
-                box("Shadow_${placement.id}", Vector3(w + 0.16f, 0.002f, d + 0.16f), 0.001f, sm, Vector3(0f, 0.002f, 0.02f))
+                box("Shadow_${placement.id}", Vector3(w + 0.34f, 0.002f, d + 0.34f), 0.001f, sm, Vector3(0.07f, 0.002f, 0.06f))
             )
         }
 
-        // Sleek flush floor outline frame (coral red when blocking, champagne gold when selected)
+        // Sleek flush floor outline frame (soft coral when blocking, champagne gold when selected)
         val pad = 0.055f
-        val barT = 0.042f
+        val barT = 0.028f
         val barH = 0.016f
         val frameGroup = Entity().apply {
             setName("FloorFrame_${placement.id}")
@@ -393,9 +393,9 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
                     }
                     FixtureKind.SEATING_PLANTER -> {
                         val bench = Entity.loadSuspend("asset://models/fixture_bench.glb")
-                        attachLoadedModel(visual, bench, Vector3(-0.20f, 0f, 0f))
+                        attachLoadedModel(visual, bench, Vector3(-0.24f, 0f, -0.02f))
                         val plant = Entity.loadSuspend("asset://models/fixture_plant.glb")
-                        attachLoadedModel(visual, plant, Vector3(0.22f, 0f, 0f))
+                        attachLoadedModel(visual, plant, Vector3(0.28f, 0f, 0.08f))
                     }
                 }
             } catch (t: Throwable) {
@@ -452,62 +452,62 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
 
     private data class RibbonRun(val centerX: Double, val centerZ: Double, val width: Double, val depth: Double)
 
-    // Merges consecutive collinear path cells into wide, silky translucent walkway strips
-    // and connects visually right up to the front edge of the hero espresso bar.
+    // Smooth continuous walkway strip (zero stair-stepped grid boxes!) driven strictly from GeometryEngine pathCells.
     private fun mergePathRuns(cells: List<GridCell>): List<RibbonRun> {
         if (cells.isEmpty()) return emptyList()
         val s = config.cellSizeM
-        val stripWidth = 0.72
-        val runs = mutableListOf<RibbonRun>()
-        var i = 0
-        while (i < cells.size) {
-            val start = cells[i]
-            var end = start
-            var j = i + 1
-            if (j < cells.size) {
-                val sameCol = cells[j].gx == start.gx
-                val sameRow = cells[j].gz == start.gz
-                if (sameCol) {
-                    while (j < cells.size && cells[j].gx == start.gx) {
-                        end = cells[j]
-                        j++
-                    }
-                } else if (sameRow) {
-                    while (j < cells.size && cells[j].gz == start.gz) {
-                        end = cells[j]
-                        j++
-                    }
-                }
-            }
-            val minGx = minOf(start.gx, end.gx)
-            val maxGx = maxOf(start.gx, end.gx)
-            val minGz = minOf(start.gz, end.gz)
-            val maxGz = maxOf(start.gz, end.gz)
-            val runW = (maxGx - minGx + 1) * s
-            val runD = (maxGz - minGz + 1) * s
-            runs.add(
+        val stripWidth = 0.82
+        val xs = cells.map { (it.gx + 0.5) * s }.sorted()
+        val medianX = xs[xs.size / 2]
+        val startZ = config.entranceApron.minZ + 0.02
+        val barFrontZ = config.backBar.maxZ + 0.06
+        val spreadX = (xs.last() - xs.first())
+
+        // If the verified corridor stays reasonably straight, draw one sleek uninterrupted glass runner
+        if (spreadX <= 0.35) {
+            return listOf(
                 RibbonRun(
-                    centerX = (minGx + maxGx + 1) * 0.5 * s,
-                    centerZ = (minGz + maxGz + 1) * 0.5 * s,
-                    width = maxOf(runW, stripWidth),
-                    depth = maxOf(runD, stripWidth),
+                    centerX = (medianX + config.backBar.centerX) * 0.5,
+                    centerZ = (startZ + barFrontZ) * 0.5,
+                    width = stripWidth,
+                    depth = (startZ - barFrontZ).coerceAtLeast(0.4),
                 ),
             )
-            i = j
         }
-        // Subtle visual bridge from the customer standing apron edge right up to the espresso bar front
+
+        // Otherwise join cleanly with two smooth segments (entrance -> bend -> espresso bar front)
+        val first = cells.first()
         val last = cells.last()
+        val entryX = (first.gx + 0.5) * s
         val lastX = (last.gx + 0.5) * s
-        val lastZ = (last.gz + 0.5) * s
-        val barFrontZ = config.backBar.maxZ + 0.06
-        if (lastZ > barFrontZ + 0.05) {
-            runs.add(
-                RibbonRun(
-                    centerX = (lastX + config.backBar.centerX) * 0.5,
-                    centerZ = (lastZ + barFrontZ) * 0.5,
-                    width = maxOf(kotlin.math.abs(lastX - config.backBar.centerX) + stripWidth * 0.6, stripWidth),
-                    depth = lastZ - barFrontZ,
-                ),
+        val midZ = ((first.gz + last.gz) * 0.5 + 0.5) * s
+        val runs = mutableListOf(
+            RibbonRun(
+                centerX = entryX,
+                centerZ = (startZ + midZ) * 0.5,
+                width = stripWidth,
+                depth = (startZ - midZ).coerceAtLeast(stripWidth),
+            ),
+            RibbonRun(
+                centerX = (entryX + config.backBar.centerX) * 0.5,
+                centerZ = midZ,
+                width = kotlin.math.abs(config.backBar.centerX - entryX) + stripWidth,
+                depth = stripWidth,
+            ),
+            RibbonRun(
+                centerX = config.backBar.centerX,
+                centerZ = (midZ + barFrontZ) * 0.5,
+                width = stripWidth,
+                depth = (midZ - barFrontZ).coerceAtLeast(stripWidth),
+            ),
+        )
+        // Ensure final segment visually reaches barFrontZ even if lastX deviated
+        if (kotlin.math.abs(lastX - config.backBar.centerX) > 0.6) {
+            runs[2] = RibbonRun(
+                centerX = lastX,
+                centerZ = (midZ + barFrontZ) * 0.5,
+                width = stripWidth,
+                depth = (midZ - barFrontZ).coerceAtLeast(stripWidth),
             )
         }
         return runs
