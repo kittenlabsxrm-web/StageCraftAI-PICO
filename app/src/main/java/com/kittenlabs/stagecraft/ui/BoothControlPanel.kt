@@ -38,8 +38,8 @@ fun BoothControlPanel(
 ) {
     val validation = uiState.currentValidation
     val panelShape = RoundedCornerShape(28.dp)
-    val panelBg = Color(0x9E141820)
-    val glassBorder = Color(0x44FFFFFF)
+    val panelBg = Color(0x8A1A1E24)
+    val glassBorder = Color(0x55FFFFFF)
     val cardBg = Color(0x5A191F2B)
     val textPrimary = Color(0xFFFAF6F0)
     val textMuted = Color(0xFFD6DCE8)

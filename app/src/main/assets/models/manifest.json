@@ -1,123 +1,70 @@
 {
-  "license": "CC0-1.0 (Poly Haven)",
+  "style": "Kyoto Hinoki Architectural Scale Model (v5)",
+  "license": "Original procedural assets + CC0-1.0 wood floor base (Poly Haven)",
   "models": [
     {
       "file": "hero_coffee_cart.glb",
-      "bytes": 1824620,
-      "orig_size_m": [
-        2.1676,
-        1.7177,
-        1.0733
-      ],
-      "scale": [
-        0.710451,
-        0.710451,
-        0.710451
-      ],
-      "fit_mode": "uniform",
+      "bytes": 151660,
       "normalized_size_m": [
-        1.54,
-        1.2203,
-        0.7625
+        1.5,
+        1.206,
+        0.72
       ],
-      "source_id": "CoffeeCart_01",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/CoffeeCart_01/CoffeeCart_01_1k.gltf"
+      "primitives": 9
     },
     {
       "file": "fixture_display_counter.glb",
-      "bytes": 635716,
-      "orig_size_m": [
-        1.3269,
-        0.8301,
-        0.5753
-      ],
-      "scale": [
-        0.874249,
-        0.874249,
-        0.874249
-      ],
-      "fit_mode": "uniform",
+      "bytes": 146228,
       "normalized_size_m": [
         1.16,
-        0.7257,
-        0.5029
+        0.905,
+        0.54
       ],
-      "source_id": "WoodenTable_03",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/WoodenTable_03/WoodenTable_03_1k.gltf"
+      "primitives": 9
     },
     {
       "file": "fixture_tall_plinth.glb",
-      "bytes": 535728,
-      "orig_size_m": [
-        0.5933,
-        2.1416,
-        0.5024
-      ],
-      "scale": [
-        0.616358,
-        0.616358,
-        0.616358
-      ],
-      "fit_mode": "uniform",
+      "bytes": 75376,
       "normalized_size_m": [
-        0.3657,
-        1.32,
-        0.3096
+        0.544,
+        1.543,
+        0.424
       ],
-      "source_id": "steel_frame_shelves_02",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/steel_frame_shelves_02/steel_frame_shelves_02_1k.gltf"
+      "primitives": 6
     },
     {
       "file": "fixture_bench.glb",
-      "bytes": 923380,
-      "orig_size_m": [
-        0.4336,
-        0.9734,
-        0.5764
-      ],
-      "scale": [
-        0.842427,
-        0.842427,
-        0.842427
-      ],
-      "fit_mode": "uniform",
+      "bytes": 39040,
       "normalized_size_m": [
-        0.3653,
-        0.82,
-        0.4856
+        0.48,
+        0.441,
+        0.4
       ],
-      "source_id": "dining_chair_02",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dining_chair_02/dining_chair_02_1k.gltf"
+      "primitives": 3
     },
     {
       "file": "fixture_plant.glb",
-      "bytes": 2651936,
-      "orig_size_m": [
-        0.7012,
-        0.8412,
-        0.6574
-      ],
-      "scale": [
-        0.541961,
-        0.541961,
-        0.541961
-      ],
-      "fit_mode": "uniform",
+      "bytes": 107740,
       "normalized_size_m": [
-        0.38,
-        0.4559,
-        0.3563
+        0.485,
+        0.9224,
+        0.3965
       ],
-      "source_id": "potted_plant_02",
-      "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_02/potted_plant_02_1k.gltf"
+      "primitives": 6
     }
   ],
   "textures": [
     {
-      "source_id": "wood_floor",
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_diff_1k.jpg",
       "out": "floor_oak.jpg",
-      "bytes": 254048
+      "bytes": 101472
+    },
+    {
+      "out": "wall_plaster.jpg",
+      "bytes": 14675
+    },
+    {
+      "out": "shadow_soft.png",
+      "bytes": 9309
     }
   ]
 }

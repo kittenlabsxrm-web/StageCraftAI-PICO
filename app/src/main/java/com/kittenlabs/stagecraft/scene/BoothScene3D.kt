@@ -30,16 +30,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Museum-grade miniature Specialty Coffee Pop-Up Booth powered by CC0 Poly Haven .glb assets,
-// bespoke Nano Banana "KISSA CRAFT" wall signage, PBR oak flooring, and sleek flush floor indicators.
+// Museum-grade miniature Kyoto Hinoki Specialty Coffee Pop-Up Booth ("KISSA CRAFT")
+// aligned parallel (yaw = 0) with the living room coffee table, cohesive pale-hinoki PBR .glb assets,
+// soft ambient contact shadow decals, warm indirect cove lighting, and translucent emerald AR path.
 class BoothScene3D(val config: BoothConfig = BoothConfig()) {
 
     companion object {
         private const val TAG = "BoothScene3D"
-        const val DIORAMA_SCALE = 0.22f
+        const val DIORAMA_SCALE = 0.21f
         private const val MAX_PATH_TILES = 110
-        val DIORAMA_POSITION = Vector3(-0.34f, 1.00f, -1.78f)
-        val DIORAMA_ROTATION = EulerAngles(0f, 12f, 0f)
+        val DIORAMA_POSITION = Vector3(-0.32f, 0.96f, -1.76f)
+        val DIORAMA_ROTATION = EulerAngles(0f, 0f, 0f)
     }
 
     private data class FixtureVisual(
@@ -64,25 +65,26 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
     private val pathTilePool = mutableListOf<ModelEntity>()
     private val globalResources = mutableListOf<Resource>()
 
-    // Tracked global materials (warm Kyoto oak/walnut values tuned for linear PBR lighting)
-    private val matCharcoalPlinth = pbr(0.16f, 0.16f, 0.18f, roughness = 0.45f, metallic = 0.12f)
-    private val matWalnut = pbr(0.46f, 0.30f, 0.18f, roughness = 0.56f)
-    private val matWarmOak = pbr(0.58f, 0.42f, 0.26f, roughness = 0.54f)
-    private val matBrass = pbr(0.84f, 0.67f, 0.36f, roughness = 0.26f, metallic = 0.80f)
-    private val matEntrySlate = pbr(0.24f, 0.26f, 0.29f, roughness = 0.70f)
-    private val matCreamFallback = pbr(0.93f, 0.89f, 0.82f, roughness = 0.68f)
+    // Tracked global materials (cohesive pale Japanese hinoki / cream lime-plaster / champagne brass)
+    private val matHinokiTrim = pbr(0.82f, 0.71f, 0.55f, roughness = 0.56f)
+    private val matHinokiSlat = pbr(0.76f, 0.63f, 0.46f, roughness = 0.54f)
+    private val matBrass = pbr(0.84f, 0.72f, 0.48f, roughness = 0.30f, metallic = 0.72f)
+    private val matEntrySlate = pbr(0.28f, 0.30f, 0.32f, roughness = 0.78f)
+    private val matCreamFallback = pbr(0.95f, 0.92f, 0.87f, roughness = 0.78f)
 
     // Translucent unlit AR spatial indicator materials (bound strictly to GeometryEngine output)
-    private val matPassRibbon = unlitTranslucent(0.16f, 0.90f, 0.58f, 0.48f)
-    private val matFailStrip = unlitTranslucent(0.96f, 0.30f, 0.28f, 0.44f)
-    private val matFailFrame = unlitTranslucent(0.98f, 0.34f, 0.30f, 0.72f)
-    private val matGoldSelect = unlitTranslucent(0.98f, 0.80f, 0.28f, 0.78f)
-    private val matSoftBackGlow = unlit(1.00f, 0.94f, 0.84f)
+    private val matPassRibbon = unlitTranslucent(0.26f, 0.90f, 0.58f, 0.38f)
+    private val matFailStrip = unlitTranslucent(0.96f, 0.34f, 0.30f, 0.40f)
+    private val matFailFrame = unlitTranslucent(0.96f, 0.34f, 0.30f, 0.72f)
+    private val matGoldSelect = unlitTranslucent(0.98f, 0.82f, 0.38f, 0.74f)
+    private val matWarmLedGlow = unlit(1.00f, 0.95f, 0.82f)
 
     // Thin unit slab meshes (run-length merged for zero-seam, zero-zebra translucent AR ribbons)
     private val pathTileMesh = MeshResource.createBox(Vector3(1f, 0.004f, 1f), 0.001f).track()
     private val blockedTileMesh = MeshResource.createBox(Vector3(0.198f, 0.004f, 0.198f), 0.001f).track()
     private val unitBarMesh = MeshResource.createBox(Vector3(1f, 1f, 1f), 0.02f).track()
+
+    private var shadowMat: UnlitMaterial? = null
 
     private var built = false
     private var staticAssetJob: Job? = null
@@ -100,16 +102,16 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             setScaleVector(Vector3(DIORAMA_SCALE, DIORAMA_SCALE, DIORAMA_SCALE))
         }
 
-        // Key warm studio light + gentle front fill for crisp PBR highlights on wood, brass, and foliage
+        // Match daylight streaming from the left living-room window with richer shadow contrast
         val keyLight = Entity().apply {
             setName("BoothKeyLight")
-            components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.88f, 1.0f), 1.85f))
-            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(44f, -30f, 0f))
+            components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.87f, 1.0f), 1.55f))
+            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(40f, 52f, 0f))
         }
         val fillLight = Entity().apply {
             setName("BoothFillLight")
-            components.set(DirectionalLightComponent(Color4(0.86f, 0.92f, 1.0f, 1.0f), 0.65f))
-            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(25f, 145f, 0f))
+            components.set(DirectionalLightComponent(Color4(0.90f, 0.94f, 1.0f, 1.0f), 0.48f))
+            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(28f, -125f, 0f))
         }
         rootEntity.addChild(keyLight)
         rootEntity.addChild(fillLight)
@@ -118,14 +120,15 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         rootEntity.addChild(indicatorLayer)
         rootEntity.addChild(fixtureLayer)
 
-        val floorMat = createTexturedPbr(context, "textures/floor_oak.jpg", roughness = 0.58f) ?: matWalnut
-        val plasterMat = createTexturedPbr(context, "textures/wall_plaster.jpg", roughness = 0.84f) ?: matCreamFallback
+        val floorMat = createTexturedPbr(context, "textures/floor_oak.jpg", roughness = 0.60f) ?: matHinokiTrim
+        val plasterMat = createTexturedPbr(context, "textures/wall_plaster.jpg", roughness = 0.86f) ?: matCreamFallback
         val signageMat = createTexturedUnlit(context, "textures/booth_signage.jpg") ?: matCreamFallback
+        shadowMat = createTexturedTranslucentUnlit(context, "textures/shadow_soft.png", alpha = 0.88f)
 
         buildArchitecturalShell(floorMat, plasterMat, signageMat)
         buildPathTilePool()
 
-        // Async load hero CoffeeCart_01 GLB onto fixed back tasting bar zone
+        // Async load cohesive Kyoto hinoki espresso bar GLB onto fixed back tasting bar zone
         staticAssetJob = scope.launch {
             loadHeroCoffeeCart()
         }
@@ -139,44 +142,63 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         val w = config.widthM.toFloat()
         val d = config.depthM.toFloat()
 
-        // Sleek chamfered dark charcoal museum plinth with brushed brass perimeter inlay
-        shellLayer.addChild(box("PlinthBase", Vector3(w + 0.20f, 0.055f, d + 0.20f), 0.025f, matCharcoalPlinth, Vector3(0f, -0.045f, 0f)))
-        shellLayer.addChild(box("BrassTrimFront", Vector3(w + 0.21f, 0.012f, 0.020f), 0.004f, matBrass, Vector3(0f, -0.022f, (d + 0.20f) * 0.5f)))
-        shellLayer.addChild(box("BrassTrimLeft", Vector3(0.020f, 0.012f, d + 0.21f), 0.004f, matBrass, Vector3(-(w + 0.20f) * 0.5f, -0.022f, 0f)))
-        shellLayer.addChild(box("BrassTrimRight", Vector3(0.020f, 0.012f, d + 0.21f), 0.004f, matBrass, Vector3((w + 0.20f) * 0.5f, -0.022f, 0f)))
-
-        // Textured oak floor deck (top flush at y = 0.0f)
-        shellLayer.addChild(box("OakFloorDeck", Vector3(w, 0.03f, d), 0.008f, floorMat, Vector3(0f, -0.015f, 0f)))
-
-        // Airy Venetian plaster back wall tall enough that KISSA CRAFT sits cleanly above the espresso cart
-        val wallH = 2.04f
-        val backZ = -d * 0.5f - 0.04f
-        shellLayer.addChild(box("BackWallPlaster", Vector3(w + 0.14f, wallH, 0.07f), 0.015f, plasterMat, Vector3(0f, wallH * 0.5f, backZ)))
-        // Warm brass top coping cap on back wall
-        shellLayer.addChild(box("BackWallCap", Vector3(w + 0.16f, 0.026f, 0.09f), 0.007f, matBrass, Vector3(0f, wallH + 0.012f, backZ)))
-
-        // 3 airy warm-oak vertical ribs flanking each side of the signage plaque
-        val ribCount = 3
-        for (i in 0 until ribCount) {
-            val offsetFromEdge = 0.22f + i * 0.26f
-            shellLayer.addChild(box("RibL_$i", Vector3(0.036f, wallH - 0.08f, 0.036f), 0.006f, matWarmOak, Vector3(-w * 0.5f + offsetFromEdge, wallH * 0.5f, backZ + 0.048f)))
-            shellLayer.addChild(box("RibR_$i", Vector3(0.036f, wallH - 0.08f, 0.036f), 0.006f, matWarmOak, Vector3(w * 0.5f - offsetFromEdge, wallH * 0.5f, backZ + 0.048f)))
+        // Soft contact shadow grounding the booth plinth naturally onto the living-room coffee table
+        shadowMat?.let { sm ->
+            shellLayer.addChild(
+                box("PlinthTableShadow", Vector3(w + 0.58f, 0.002f, d + 0.58f), 0.001f, sm, Vector3(0.06f, -0.055f, 0.04f))
+            )
         }
 
-        // Exact 16:9 "KISSA CRAFT" brand signage plaque (1344x756 -> 1.778 aspect) with clear gap above cart
-        val signW = 1.24f
-        val signH = 0.70f
-        val signY = 1.62f
-        val signZ = backZ + 0.052f
-        shellLayer.addChild(box("SignBacking", Vector3(signW + 0.055f, signH + 0.055f, 0.020f), 0.008f, matBrass, Vector3(0f, signY, signZ - 0.010f)))
+        // Clean chamfered pale-hinoki architectural scale-model plinth with delicate brass reveal
+        shellLayer.addChild(box("PlinthBase", Vector3(w + 0.24f, 0.050f, d + 0.24f), 0.020f, matHinokiTrim, Vector3(0f, -0.026f, 0f)))
+        shellLayer.addChild(box("BrassTrimFront", Vector3(w + 0.245f, 0.010f, 0.014f), 0.003f, matBrass, Vector3(0f, -0.016f, (d + 0.24f) * 0.5f)))
+        shellLayer.addChild(box("BrassTrimLeft", Vector3(0.014f, 0.010f, d + 0.245f), 0.003f, matBrass, Vector3(-(w + 0.24f) * 0.5f, -0.016f, 0f)))
+        shellLayer.addChild(box("BrassTrimRight", Vector3(0.014f, 0.010f, d + 0.245f), 0.003f, matBrass, Vector3((w + 0.24f) * 0.5f, -0.016f, 0f)))
+
+        // Pale blonde hinoki oak floor deck (top flush at y = 0.0f)
+        shellLayer.addChild(box("OakFloorDeck", Vector3(w, 0.03f, d), 0.008f, floorMat, Vector3(0f, -0.015f, 0f)))
+
+        // Warm cream lime-plaster architectural pavilion wall with fine vertical hinoki slat wings
+        val wallH = 1.80f
+        val backZ = -d * 0.5f - 0.04f
+        shellLayer.addChild(box("BackWallPlaster", Vector3(w + 0.20f, wallH, 0.08f), 0.015f, plasterMat, Vector3(0f, wallH * 0.5f, backZ)))
+        shellLayer.addChild(box("BackWallCap", Vector3(w + 0.22f, 0.026f, 0.10f), 0.008f, matHinokiTrim, Vector3(0f, wallH + 0.012f, backZ)))
+        // Recessed warm indirect LED cove strip across top edge of pavilion wall
+        shellLayer.addChild(box("TopCoveLed", Vector3(w + 0.14f, 0.020f, 0.020f), 0.006f, matWarmLedGlow, Vector3(0f, wallH - 0.012f, backZ + 0.045f)))
+
+        // Dense fine pale-hinoki fluted louver wings flanking a serene central plaster bay
+        val slatCount = 9
+        val wingStart = 0.14f
+        val slatStep = 0.088f
+        for (i in 0 until slatCount) {
+            val offsetFromEdge = wingStart + i * slatStep
+            shellLayer.addChild(box("SlatL_$i", Vector3(0.044f, wallH - 0.05f, 0.032f), 0.005f, matHinokiSlat, Vector3(-w * 0.5f + offsetFromEdge, wallH * 0.5f, backZ + 0.048f)))
+            shellLayer.addChild(box("SlatR_$i", Vector3(0.044f, wallH - 0.05f, 0.032f), 0.005f, matHinokiSlat, Vector3(w * 0.5f - offsetFromEdge, wallH * 0.5f, backZ + 0.048f)))
+        }
+        // Subtle vertical warm LED accent tubes at inner edges of slat wings
+        val innerWingX = w * 0.5f - (wingStart + (slatCount - 1) * slatStep + 0.06f)
+        shellLayer.addChild(box("VerticalLedL", Vector3(0.018f, wallH - 0.08f, 0.018f), 0.005f, matWarmLedGlow, Vector3(-innerWingX, wallH * 0.5f, backZ + 0.045f)))
+        shellLayer.addChild(box("VerticalLedR", Vector3(0.018f, wallH - 0.08f, 0.018f), 0.005f, matWarmLedGlow, Vector3(innerWingX, wallH * 0.5f, backZ + 0.045f)))
+
+        // Refined 16:9 "KISSA CRAFT" brand signage plaque cleanly clearing the 1.18m espresso bar
+        val signW = 1.18f
+        val signH = 0.66f
+        val signY = 1.38f
+        val signZ = backZ + 0.050f
+        shellLayer.addChild(box("SignBacking", Vector3(signW + 0.048f, signH + 0.048f, 0.018f), 0.007f, matBrass, Vector3(0f, signY, signZ - 0.009f)))
         shellLayer.addChild(box("SignGraphic", Vector3(signW, signH, 0.012f), 0.004f, signageMat, Vector3(0f, signY, signZ)))
 
-        // Subtle warm light strip grazing behind hero counter
-        shellLayer.addChild(box("WarmCoveGlow", Vector3(1.60f, 0.020f, 0.020f), 0.007f, matSoftBackGlow, Vector3(0f, 0.09f, backZ + 0.045f)))
+        // Warm indirect baseboard wash behind espresso bar
+        shellLayer.addChild(box("WarmCoveGlow", Vector3(1.66f, 0.018f, 0.018f), 0.006f, matWarmLedGlow, Vector3(0f, 0.08f, backZ + 0.045f)))
 
-        // Refined ultra-low warm oak threshold edges on left & right perimeter
-        shellLayer.addChild(box("LeftCurb", Vector3(0.05f, 0.045f, d + 0.02f), 0.008f, matWarmOak, Vector3(-w * 0.5f - 0.025f, 0.0225f, 0f)))
-        shellLayer.addChild(box("RightCurb", Vector3(0.05f, 0.045f, d + 0.02f), 0.008f, matWarmOak, Vector3(w * 0.5f + 0.025f, 0.0225f, 0f)))
+        // Soft contact shadow under fixed Hero Espresso Bar
+        val bar = config.backBar
+        val barPos = toLocal(bar.centerX, bar.centerZ)
+        shadowMat?.let { sm ->
+            shellLayer.addChild(
+                box("HeroBarShadow", Vector3(1.72f, 0.002f, 0.90f), 0.001f, sm, Vector3(barPos.x, 0.002f, barPos.z + 0.02f))
+            )
+        }
 
         // Refined entrance welcome threshold flush on floor
         val entry = config.entranceApron
@@ -209,7 +231,7 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             // Keep graceful visible fallback if asset ever fails
             val bar = config.backBar
             val barPos = toLocal(bar.centerX, bar.centerZ)
-            shellLayer.addChild(box("HeroBarFallback", Vector3(1.50f, 0.90f, 0.72f), 0.03f, matWalnut, Vector3(barPos.x, 0.45f, barPos.z)))
+            shellLayer.addChild(box("HeroBarFallback", Vector3(1.50f, 0.88f, 0.70f), 0.03f, matHinokiTrim, Vector3(barPos.x, 0.44f, barPos.z)))
         }
     }
 
@@ -329,7 +351,14 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
         val ownedIds = mutableListOf(root.id)
         entityToFixtureId[root.id] = placement.id
 
-        // Sleek 4-bar glowing floor outline frame (replaces ugly floating red roof bricks)
+        // Soft ambient contact shadow grounding every fixture onto the pale-hinoki floor deck
+        shadowMat?.let { sm ->
+            root.addChild(
+                box("Shadow_${placement.id}", Vector3(w + 0.16f, 0.002f, d + 0.16f), 0.001f, sm, Vector3(0f, 0.002f, 0.02f))
+            )
+        }
+
+        // Sleek flush floor outline frame (coral red when blocking, champagne gold when selected)
         val pad = 0.055f
         val barT = 0.042f
         val barH = 0.016f
@@ -423,10 +452,12 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
 
     private data class RibbonRun(val centerX: Double, val centerZ: Double, val width: Double, val depth: Double)
 
-    // Merges consecutive collinear path cells into sleek seamless strips (no overlapping alpha stripes).
+    // Merges consecutive collinear path cells into wide, silky translucent walkway strips
+    // and connects visually right up to the front edge of the hero espresso bar.
     private fun mergePathRuns(cells: List<GridCell>): List<RibbonRun> {
         if (cells.isEmpty()) return emptyList()
         val s = config.cellSizeM
+        val stripWidth = 0.72
         val runs = mutableListOf<RibbonRun>()
         var i = 0
         while (i < cells.size) {
@@ -452,15 +483,32 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             val maxGx = maxOf(start.gx, end.gx)
             val minGz = minOf(start.gz, end.gz)
             val maxGz = maxOf(start.gz, end.gz)
+            val runW = (maxGx - minGx + 1) * s
+            val runD = (maxGz - minGz + 1) * s
             runs.add(
                 RibbonRun(
                     centerX = (minGx + maxGx + 1) * 0.5 * s,
                     centerZ = (minGz + maxGz + 1) * 0.5 * s,
-                    width = (maxGx - minGx + 1) * s + 0.06,
-                    depth = (maxGz - minGz + 1) * s,
+                    width = maxOf(runW, stripWidth),
+                    depth = maxOf(runD, stripWidth),
                 ),
             )
             i = j
+        }
+        // Subtle visual bridge from the customer standing apron edge right up to the espresso bar front
+        val last = cells.last()
+        val lastX = (last.gx + 0.5) * s
+        val lastZ = (last.gz + 0.5) * s
+        val barFrontZ = config.backBar.maxZ + 0.06
+        if (lastZ > barFrontZ + 0.05) {
+            runs.add(
+                RibbonRun(
+                    centerX = (lastX + config.backBar.centerX) * 0.5,
+                    centerZ = (lastZ + barFrontZ) * 0.5,
+                    width = maxOf(kotlin.math.abs(lastX - config.backBar.centerX) + stripWidth * 0.6, stripWidth),
+                    depth = lastZ - barFrontZ,
+                ),
+            )
         }
         return runs
     }
@@ -519,6 +567,20 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
             }.also { globalResources.add(it) }
         }.onFailure {
             Log.e(TAG, "Failed to load unlit texture $assetPath", it)
+        }.getOrNull()
+
+    private fun createTexturedTranslucentUnlit(context: Context, assetPath: String, alpha: Float): UnlitMaterial? =
+        runCatching {
+            val bmp = context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+                ?: return null
+            val tex = TextureResource.create(bmp).track()
+            UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+                setBaseColor(Color4(1f, 1f, 1f, alpha))
+                setBaseColorTexture(tex)
+                toGlobal()
+            }.also { globalResources.add(it) }
+        }.onFailure {
+            Log.e(TAG, "Failed to load translucent texture $assetPath", it)
         }.getOrNull()
 
     private fun pbr(
