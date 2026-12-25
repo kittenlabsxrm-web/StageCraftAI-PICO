@@ -2,6 +2,8 @@ package com.kittenlabs.stagecraft.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -175,5 +177,66 @@ class GeometryEngineTest {
         val firstRun = ReplayFixtures.runReplay(ReplayFixtures.chipRescueEntry.id, tools)
         assertEquals(firstRun.finalState, repeatRun.finalState)
         assertEquals(firstRun.traceSteps, repeatRun.traceSteps)
+    }
+
+    @Test
+    fun relocateFixtureToNextOpenSlotMovesFixtureAndBumpsVersion() {
+        val state = LayoutState(
+            version = 3,
+            slotCatalogVersion = SlotCatalog.VERSION,
+            constraint = ConstraintSpec("reloc", "Relocate", 2, 0.90, "Relocate to next open slot"),
+            fixtures = listOf(
+                SlotCatalog.resolvePlacement("c1", "Espresso Shelf", FixtureKind.DISPLAY_COUNTER, "LEFT_BACK"),
+                SlotCatalog.resolvePlacement("c2", "Pastry Bar", FixtureKind.DISPLAY_COUNTER, "LEFT_FRONT"),
+            ),
+        )
+
+        val relocated = tools.relocateFixtureToNextOpenSlot(state, "c1")
+        assertTrue("Expected open slot relocation for c1", relocated != null)
+        val (nextState, nextSlotId) = relocated!!
+        assertEquals("RIGHT_BACK", nextSlotId)
+        assertEquals(4, nextState.version)
+        val moved = nextState.fixtures.first { it.id == "c1" }
+        assertEquals("RIGHT_BACK", moved.slotId)
+        assertNotEquals("LEFT_BACK", moved.slotId)
+
+        // Wrap-around check: moving from FRONT_RIGHT wraps back to the earliest open catalog slot (LEFT_BACK)
+        val wrapState = LayoutState(
+            version = 7,
+            slotCatalogVersion = SlotCatalog.VERSION,
+            constraint = ConstraintSpec("wrap", "Wrap", 1, 0.90, "Wrap around slot catalog"),
+            fixtures = listOf(
+                SlotCatalog.resolvePlacement("c9", "Corner Bar", FixtureKind.DISPLAY_COUNTER, "FRONT_RIGHT"),
+            ),
+        )
+        val wrapped = tools.relocateFixtureToNextOpenSlot(wrapState, "c9")
+        assertTrue("Expected wrap-around slot relocation for c9", wrapped != null)
+        val (wrappedState, wrappedSlotId) = wrapped!!
+        assertEquals("LEFT_BACK", wrappedSlotId)
+        assertEquals(8, wrappedState.version)
+        assertEquals("LEFT_BACK", wrappedState.fixtures.first { it.id == "c9" }.slotId)
+    }
+
+    @Test
+    fun relocateFixtureToNextOpenSlotReturnsNullWhenUnknownOrNoOpenSlots() {
+        val allCounterSlots = listOf(
+            "LEFT_BACK",
+            "LEFT_FRONT",
+            "RIGHT_BACK",
+            "RIGHT_FRONT",
+            "FRONT_LEFT",
+            "FRONT_RIGHT",
+        )
+        val fullState = LayoutState(
+            version = 1,
+            slotCatalogVersion = SlotCatalog.VERSION,
+            constraint = ConstraintSpec("full", "Full", allCounterSlots.size, 0.90, "All counter slots occupied"),
+            fixtures = allCounterSlots.mapIndexed { idx, slotId ->
+                SlotCatalog.resolvePlacement("c${idx + 1}", "Counter ${idx + 1}", FixtureKind.DISPLAY_COUNTER, slotId)
+            },
+        )
+
+        assertNull(tools.relocateFixtureToNextOpenSlot(fullState, "missing_fixture"))
+        assertNull(tools.relocateFixtureToNextOpenSlot(fullState, "c1"))
     }
 }

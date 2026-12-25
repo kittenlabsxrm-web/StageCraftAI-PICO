@@ -247,6 +247,10 @@ class BoothScene3D(val config: BoothConfig = BoothConfig()) {
     }
 
     fun update(state: StageCraftUiState, scope: CoroutineScope? = lastScope) {
+        rootEntity.components[TransformComponent::class.java]?.setEulerAngles(
+            EulerAngles(0f, state.turntableYawDeg, 0f)
+        )
+
         val activeIds = state.animatedFixtures.map { it.id }.toSet()
         val toRemove = fixtureVisuals.keys.filterNot { it in activeIds }
         for (id in toRemove) {

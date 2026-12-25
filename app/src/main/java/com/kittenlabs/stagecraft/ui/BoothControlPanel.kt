@@ -42,6 +42,10 @@ fun BoothControlPanel(
     onReset: () -> Unit,
     onApplyTradeoff: (String) -> Unit,
     onNextFixture: () -> Unit,
+    onRotateLeft: () -> Unit = {},
+    onRotateRight: () -> Unit = {},
+    onRelocateSelected: () -> Unit = {},
+    onToggleMute: () -> Unit = {},
     onToggleSettings: (Boolean) -> Unit = {},
     onSelectMode: (RunMode) -> Unit = {},
     onSelectProvider: (LlmProvider) -> Unit = {},
@@ -62,8 +66,8 @@ fun BoothControlPanel(
             .backgroundMaterial(enable = true, style = Material.Thin)
             .background(panelBg)
             .border(1.2.dp, glassBorder, panelShape)
-            .padding(horizontal = 24.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (uiState.showSettings) {
             ByokSettingsContent(
@@ -86,6 +90,10 @@ fun BoothControlPanel(
                 onRunRescue = onRunRescue,
                 onReset = onReset,
                 onApplyTradeoff = onApplyTradeoff,
+                onRotateLeft = onRotateLeft,
+                onRotateRight = onRotateRight,
+                onRelocateSelected = onRelocateSelected,
+                onToggleMute = onToggleMute,
                 onOpenSettings = { onToggleSettings(true) },
                 onSwitchToReplay = { onSelectMode(RunMode.REPLAY) },
             )
@@ -102,6 +110,10 @@ private fun MainPanelContent(
     onRunRescue: () -> Unit,
     onReset: () -> Unit,
     onApplyTradeoff: (String) -> Unit,
+    onRotateLeft: () -> Unit,
+    onRotateRight: () -> Unit,
+    onRelocateSelected: () -> Unit,
+    onToggleMute: () -> Unit,
     onOpenSettings: () -> Unit,
     onSwitchToReplay: () -> Unit,
 ) {
@@ -177,8 +189,8 @@ private fun MainPanelContent(
             .clip(RoundedCornerShape(18.dp))
             .background(bannerBg)
             .border(1.dp, bannerAccent.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = bannerTitle,
@@ -243,10 +255,10 @@ private fun MainPanelContent(
 
     // 4 concise 2x2 scenario chips
     val chips = ReplayFixtures.allChips
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ChipBtn(chips[0].chipLabel, uiState.selectedChipId == chips[0].id, Modifier.weight(1f)) {
                 onSelectChip(chips[0].id)
@@ -257,7 +269,7 @@ private fun MainPanelContent(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ChipBtn(chips[2].chipLabel, uiState.selectedChipId == chips[2].id, Modifier.weight(1f)) {
                 onSelectChip(chips[2].id)
@@ -271,7 +283,7 @@ private fun MainPanelContent(
     // Primary action buttons
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Button(
             onClick = onRunRescue,
@@ -300,6 +312,58 @@ private fun MainPanelContent(
         }
     }
 
+    // Compact 3D Spatial Controls row (turntable yaw, quick fixture move, spatial SFX toggle)
+    val moveLabel = uiState.selectedFixtureId?.let { "Move $it" } ?: "Move"
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(
+            onClick = onRotateLeft,
+            modifier = Modifier.weight(0.62f),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0x30FFFFFF),
+                contentColor = Color(0xFFFAF6F0),
+            ),
+        ) {
+            Text(text = "<", style = PicoTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+        Button(
+            onClick = onRelocateSelected,
+            enabled = !uiState.isThinking && !uiState.isAnimating,
+            modifier = Modifier.weight(1.28f),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0x52C9A26B),
+                contentColor = Color(0xFFFFFFFF),
+            ),
+        ) {
+            Text(text = moveLabel, style = PicoTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
+        Button(
+            onClick = onRotateRight,
+            modifier = Modifier.weight(0.62f),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0x30FFFFFF),
+                contentColor = Color(0xFFFAF6F0),
+            ),
+        ) {
+            Text(text = ">", style = PicoTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+        Button(
+            onClick = onToggleMute,
+            modifier = Modifier.weight(0.98f),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (uiState.soundMuted) Color(0x55451A1E) else Color(0x30FFFFFF),
+                contentColor = if (uiState.soundMuted) Color(0xFFFCA5A5) else Color(0xFFFAF6F0),
+            ),
+        ) {
+            Text(
+                text = if (uiState.soundMuted) "Muted" else "SFX",
+                style = PicoTheme.typography.labelLarge,
+            )
+        }
+    }
+
     // Verified Tradeoff buttons (shown only on overload)
     if (uiState.tradeoffs.isNotEmpty()) {
         Column(
@@ -308,8 +372,8 @@ private fun MainPanelContent(
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color(0x553B2B12))
                 .border(1.dp, Color(0x99FBBF24), RoundedCornerShape(16.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 text = "Verified Tradeoffs",
@@ -339,8 +403,8 @@ private fun MainPanelContent(
             .clip(RoundedCornerShape(16.dp))
             .background(cardBg)
             .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (uiState.traceSteps.isEmpty()) {
             val blockers = validation.blockingFixtureIds.joinToString(", ").ifEmpty { "none" }
@@ -351,7 +415,7 @@ private fun MainPanelContent(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "Conservative 10cm grid check",
+                text = "Tap 3D unit, Move, or Run Rescue",
                 style = PicoTheme.typography.bodyMedium,
                 color = textMuted,
             )

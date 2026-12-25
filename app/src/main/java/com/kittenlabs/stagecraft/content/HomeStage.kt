@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kittenlabs.stagecraft.audio.SpatialSoundPlayer
 import com.kittenlabs.stagecraft.scene.BoothScene3D
 import com.kittenlabs.stagecraft.state.StageCraftController
 import com.kittenlabs.stagecraft.ui.BoothControlPanel
@@ -29,10 +30,18 @@ fun HomeStage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val controller = remember(scope) { StageCraftController(scope) }
+    val soundPlayer = remember(context) { SpatialSoundPlayer(context) }
     val scene3D = remember { BoothScene3D() }
-    // Official native-kotlin.md recommendation: narrower dp + scale ~1.85x so panel renders razor-sharp!
+    // Official native-kotlin.md recommendation: narrower dp + scale ~1.75x so panel renders razor-sharp!
     val panelSizePx = panelSize(460.dp, Dp.Unspecified)
     val uiState = controller.uiState
+
+    soundPlayer.muted = uiState.soundMuted
+    LaunchedEffect(controller, soundPlayer) {
+        controller.onSfxEvent = { event ->
+            soundPlayer.playEvent(event)
+        }
+    }
 
     // Optional runtime BYOK launch extras for hands-free emulator demos (in-memory only; never persisted).
     LaunchedEffect(Unit) {
@@ -50,7 +59,9 @@ fun HomeStage() {
 
     DisposableEffect(Unit) {
         onDispose {
+            controller.onSfxEvent = null
             controller.dispose()
+            soundPlayer.release()
             scene3D.destroy()
         }
     }
@@ -84,6 +95,10 @@ fun HomeStage() {
                     onReset = { controller.resetCurrentChip() },
                     onApplyTradeoff = { controller.applyTradeoff(it) },
                     onNextFixture = { controller.cycleSelectedFixture() },
+                    onRotateLeft = { controller.rotateBoothBy(-15f) },
+                    onRotateRight = { controller.rotateBoothBy(15f) },
+                    onRelocateSelected = { controller.relocateSelectedFixture() },
+                    onToggleMute = { controller.toggleMute() },
                     onToggleSettings = { controller.toggleSettings(it) },
                     onSelectMode = { controller.setRunMode(it) },
                     onSelectProvider = { controller.updateLiveConfig(provider = it) },

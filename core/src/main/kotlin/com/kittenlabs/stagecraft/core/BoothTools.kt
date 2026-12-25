@@ -52,6 +52,29 @@ class BoothTools(val engine: GeometryEngine = GeometryEngine()) {
             fixtures = state.fixtures.filterNot { it.id == fixtureId },
         )
 
+    fun relocateFixtureToNextOpenSlot(
+        state: LayoutState,
+        fixtureId: String,
+    ): Pair<LayoutState, String>? {
+        val fixture = state.fixtures.find { it.id == fixtureId } ?: return null
+        val orderIndex = SlotCatalog.orderedSlots
+            .withIndex()
+            .associate { (index, slot) -> slot.slotId to index }
+        val candidates = listCandidateSlots(state, fixtureId)
+            .filter { it.slotId != fixture.slotId }
+            .sortedBy { orderIndex[it.slotId] ?: Int.MAX_VALUE }
+        if (candidates.isEmpty()) return null
+
+        val currentIndex = orderIndex[fixture.slotId] ?: -1
+        val nextSlot = if (currentIndex >= 0) {
+            candidates.firstOrNull { (orderIndex[it.slotId] ?: -1) > currentIndex }
+                ?: candidates.first()
+        } else {
+            candidates.first()
+        }
+        return applySlotAssignment(state, fixtureId, nextSlot.slotId) to nextSlot.slotId
+    }
+
     data class RepairOutcome(
         val finalState: LayoutState,
         val finalValidation: ValidationResult,

@@ -25,4 +25,6 @@ data class StageCraftUiState(
     val tradeoffs: List<TradeoffOption> = emptyList(),
     val selectedFixtureId: String? = null,
     val notice: String? = null,
+    val turntableYawDeg: Float = 0f,
+    val soundMuted: Boolean = false,
 )

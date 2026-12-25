@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.kittenlabs.stagecraft.core.AgentRunResult
+import com.kittenlabs.stagecraft.core.AgentTraceStep
 import com.kittenlabs.stagecraft.core.BoothTools
 import com.kittenlabs.stagecraft.core.FixturePlacement
 import com.kittenlabs.stagecraft.core.LayoutState
@@ -29,13 +30,23 @@ class StageCraftController(
     private var animationJob: Job? = null
     private var liveJob: Job? = null
 
+    var onSfxEvent: ((String) -> Unit)? = null
+
     var uiState by mutableStateOf(buildInitialUiState(ReplayFixtures.chipRescueEntry.id))
         private set
+
+    private fun emitSfx(event: String) {
+        if (!uiState.soundMuted) {
+            onSfxEvent?.invoke(event)
+        }
+    }
 
     private fun buildInitialUiState(
         chipId: String,
         mode: RunMode = RunMode.REPLAY,
         liveConfig: LiveAgentConfig = LiveAgentConfig(),
+        turntableYawDeg: Float = 0f,
+        soundMuted: Boolean = false,
     ): StageCraftUiState {
         val state = ReplayFixtures.initialStateFor(chipId)
         val validation = tools.validateLayout(state)
@@ -53,11 +64,14 @@ class StageCraftController(
             animatedFixtures = state.fixtures,
             selectedFixtureId = validation.blockingFixtureIds.firstOrNull()
                 ?: state.fixtures.firstOrNull()?.id,
+            turntableYawDeg = turntableYawDeg,
+            soundMuted = soundMuted,
         )
     }
 
     fun toggleSettings(open: Boolean) {
         uiState = uiState.copy(showSettings = open, errorMessage = null)
+        emitSfx("tap")
     }
 
     fun setRunMode(mode: RunMode) {
@@ -141,21 +155,139 @@ class StageCraftController(
     fun selectChip(chipId: String) {
         animationJob?.cancel()
         liveJob?.cancel()
-        uiState = buildInitialUiState(chipId, mode = uiState.mode, liveConfig = uiState.liveConfig)
+        uiState = buildInitialUiState(
+            chipId = chipId,
+            mode = uiState.mode,
+            liveConfig = uiState.liveConfig,
+            turntableYawDeg = uiState.turntableYawDeg,
+            soundMuted = uiState.soundMuted,
+        )
+        emitSfx("tap")
     }
 
     fun resetCurrentChip() {
-        selectChip(uiState.selectedChipId)
+        animationJob?.cancel()
+        liveJob?.cancel()
+        uiState = buildInitialUiState(
+            chipId = uiState.selectedChipId,
+            mode = uiState.mode,
+            liveConfig = uiState.liveConfig,
+            turntableYawDeg = 0f,
+            soundMuted = uiState.soundMuted,
+        )
+        emitSfx("tap")
+    }
+
+    fun rotateBoothBy(deltaDeg: Float) {
+        val nextYaw = (uiState.turntableYawDeg + deltaDeg).coerceIn(-30f, 30f)
+        if (nextYaw != uiState.turntableYawDeg) {
+            uiState = uiState.copy(turntableYawDeg = nextYaw)
+        }
+        emitSfx("tap")
+    }
+
+    fun toggleMute() {
+        val nextMuted = !uiState.soundMuted
+        uiState = uiState.copy(soundMuted = nextMuted)
+        if (!nextMuted) {
+            onSfxEvent?.invoke("tap")
+        }
+    }
+
+    fun relocateSelectedFixture() {
+        val startState = uiState.currentState
+        val fixtureId = uiState.selectedFixtureId
+            ?: startState.fixtures.firstOrNull()?.id
+            ?: return
+        val fixture = startState.fixtures.find { it.id == fixtureId } ?: return
+        val openSlots = tools.listCandidateSlots(startState, fixtureId)
+            .filter { it.slotId != fixture.slotId }
+        if (openSlots.isEmpty()) {
+            uiState = uiState.copy(notice = "No alternate open slot for $fixtureId")
+            emitSfx("blocked")
+            return
+        }
+
+        // Rotate candidate order past the current slot so repeated taps walk around open slots cleanly.
+        val orderedIds = SlotCatalog.slotsFor(fixture.kind, includeCenterSpine = false)
+            .map { it.slotId }
+        val curIdx = orderedIds.indexOf(fixture.slotId)
+        val rotated = if (curIdx >= 0) {
+            openSlots.sortedBy { slot ->
+                val idx = orderedIds.indexOf(slot.slotId)
+                if (idx >= 0) (idx - curIdx + orderedIds.size) % orderedIds.size else orderedIds.size
+            }
+        } else {
+            openSlots
+        }
+        val chosen = rotated.firstOrNull { cand ->
+            tools.validateLayout(tools.applySlotAssignment(startState, fixtureId, cand.slotId)).passed
+        } ?: rotated.first()
+
+        val targetState = tools.applySlotAssignment(startState, fixtureId, chosen.slotId)
+        animationJob?.cancel()
+        liveJob?.cancel()
+        emitSfx("move")
+
+        uiState = uiState.copy(
+            isThinking = false,
+            isAnimating = true,
+            errorMessage = null,
+            selectedFixtureId = fixtureId,
+            notice = "Moving $fixtureId -> ${chosen.slotId}...",
+        )
+
+        animationJob = scope.launch {
+            val frames = 14
+            for (frame in 1..frames) {
+                val t = easeInOutCubic(frame.toFloat() / frames.toFloat()).toDouble()
+                uiState = uiState.copy(
+                    animatedFixtures = interpolateFixtures(startState.fixtures, targetState.fixtures, t),
+                )
+                delay(24L)
+            }
+            val rechecked = tools.validateLayout(targetState)
+            val summary = if (rechecked.passed) {
+                "PASS (v${rechecked.layoutVersion}, ${rechecked.fixturesPlaced} fixtures)"
+            } else {
+                "FAIL:${rechecked.summaryCode} (v${rechecked.layoutVersion})"
+            }
+            val step = AgentTraceStep(
+                stepIndex = uiState.traceSteps.size + 1,
+                toolName = "apply_slot_assignment",
+                argsSummary = "fixture=$fixtureId, slot=${chosen.slotId}",
+                resultSummary = summary,
+                movedFixtureId = fixtureId,
+                fromSlotId = fixture.slotId,
+                toSlotId = chosen.slotId,
+                resultingLayoutVersion = rechecked.layoutVersion,
+                validationPassed = rechecked.passed,
+            )
+            uiState = uiState.copy(
+                currentState = targetState,
+                currentValidation = rechecked,
+                animatedFixtures = targetState.fixtures,
+                isAnimating = false,
+                selectedFixtureId = fixtureId,
+                traceSteps = uiState.traceSteps + step,
+                notFoundUnderConservativeSearch = !rechecked.passed && uiState.notFoundUnderConservativeSearch,
+                tradeoffs = if (rechecked.passed) emptyList() else uiState.tradeoffs,
+                notice = "Moved $fixtureId -> ${chosen.slotId}",
+            )
+            emitSfx(if (rechecked.passed) "pass" else "blocked")
+        }
     }
 
     fun runAgentRescue() {
         animationJob?.cancel()
         liveJob?.cancel()
         if (uiState.mode == RunMode.LIVE_BYOK) {
+            emitSfx("move")
             runLiveAgentRescue()
             return
         }
         val run = ReplayFixtures.runReplay(uiState.selectedChipId, tools)
+        emitSfx("move")
         animateAndApplyResult(run)
     }
 
@@ -191,12 +323,14 @@ class StageCraftController(
                     isAnimating = false,
                     errorMessage = ex.message ?: "Live agent call failed (${ex.code}).",
                 )
+                emitSfx("blocked")
             } catch (t: Throwable) {
                 uiState = uiState.copy(
                     isThinking = false,
                     isAnimating = false,
                     errorMessage = t.message ?: "Unexpected live agent error.",
                 )
+                emitSfx("blocked")
             }
         }
     }
@@ -241,6 +375,7 @@ class StageCraftController(
                     ?: run.finalState.fixtures.firstOrNull()?.id,
                 notice = run.notice,
             )
+            emitSfx(if (finalValidation.passed) "pass" else "blocked")
         }
     }
 
@@ -250,6 +385,7 @@ class StageCraftController(
         val startFixtures = uiState.currentState.fixtures
         val targetState: LayoutState = option.resultingState
 
+        emitSfx("move")
         uiState = uiState.copy(isAnimating = true, notice = "Applying verified tradeoff...")
 
         animationJob = scope.launch {
@@ -272,11 +408,15 @@ class StageCraftController(
                 selectedFixtureId = targetState.fixtures.firstOrNull()?.id,
                 notice = "Applied: ${option.label}",
             )
+            emitSfx(if (rechecked.passed) "pass" else "blocked")
         }
     }
 
     fun selectFixture(fixtureId: String?) {
         uiState = uiState.copy(selectedFixtureId = fixtureId)
+        if (fixtureId != null) {
+            emitSfx("tap")
+        }
     }
 
     fun cycleSelectedFixture() {
@@ -285,6 +425,7 @@ class StageCraftController(
         val currentIdx = fixtures.indexOfFirst { it.id == uiState.selectedFixtureId }
         val nextIdx = (currentIdx + 1) % fixtures.size
         uiState = uiState.copy(selectedFixtureId = fixtures[nextIdx].id)
+        emitSfx("tap")
     }
 
     fun dispose() {
